@@ -140,6 +140,29 @@ func	: MAIN '(' ')' Mmain block
 			}
 	| type ID '(' Margs args ')' block
 			{ /* TASK 3: TO BE COMPLETED */
+
+			/* 
+			mkfun($1.type, ?);		
+
+		cf.methods[cf.method_count].access = ACC_PUBLIC | ACC_STATIC;
+		cf.methods[cf.method_count].name = $2;
+		cf.methods[cf.method_count].descriptor = $1.type;
+	cf.methods[cf.method_count].code_length = pc; // the code size
+	cf.methods[cf.method_count].code = copy_code();
+	if (!cf.methods[cf.method_count].code)
+		error("Out of memory");
+	cf.methods[cf.method_count].max_stack = 100;
+	cf.methods[cf.method_count].max_locals = top_offset;
+	cf.method_count++;
+	if (cf.method_count > MAXFUN)
+		error("Max number of functions exceeded");
+
+			addwidth(top_tblptr, top_offset);
+			enter procedure in global table?
+			pop_tblptr;
+			pop_offset;
+*/			
+
 			}
 	;
 
@@ -181,8 +204,13 @@ Mmain	:		{ int label1, label2;
 			}
 	;
 
-Margs	:		{ /* TASK 3: TO BE COMPLETED */
-			  // Table *table =
+Margs	:		{ /* TASK 3: TO BE COMPLETED
+			  Josiah: I think this is right? 
+			  assignment says create new table, push on tblptr
+			  and push offset 0 
+*/
+			  Table *table = mktable(top_tblptr);
+		      	  push_offset(0);
 			  init_code();
 			  is_in_main = 0;
 			}
