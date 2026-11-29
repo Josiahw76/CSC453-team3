@@ -270,41 +270,75 @@ exprs	: exprs ',' expr
 	;
 
 /* TASK 1: TO BE COMPLETED (use pr3 code, then work on assign operators): */
-expr    : ID   '=' expr { error("= operator not implemented"); }
-        | ID   PA  expr { error("+= operator not implemented"); }
-        | ID   NA  expr { error("-= operator not implemented"); }
-        | ID   TA  expr { error("*= operator not implemented"); }
-        | ID   DA  expr { error("/= operator not implemented"); }
-        | ID   MA  expr { error("%= operator not implemented"); }
-        | ID   AA  expr { error("&= operator not implemented"); }
-        | ID   XA  expr { error("^= operator not implemented"); }
-        | ID   OA  expr { error("|= operator not implemented"); }
-        | ID   LA  expr { error("<<= operator not implemented"); }
-        | ID   RA  expr { error(">>= operator not implemented"); }
-        | expr OR  expr { error("|| operator not implemented"); }
-        | expr AN  expr { error("&& operator not implemented"); }
-        | expr '|' expr { error("| operator not implemented"); }
-        | expr '^' expr { error("^ operator not implemented"); }
-        | expr '&' expr { error("& operator not implemented"); }
-        | expr EQ  expr { error("== operator not implemented"); }
-        | expr NE  expr { error("!= operator not implemented"); }
-        | expr '<' expr { error("< operator not implemented"); }
-        | expr '>' expr { error("> operator not implemented"); }
-        | expr LE  expr { error("<= operator not implemented"); }
-        | expr GE  expr { error(">= operator not implemented"); }
-        | expr LS  expr { error("<< operator not implemented"); }
-        | expr RS  expr { error(">> operator not implemented"); }
-        | expr '+' expr { error("+ operator not implemented"); }
-        | expr '-' expr { error("- operator not implemented"); }
-        | expr '*' expr { error("* operator not implemented"); }
-        | expr '/' expr { error("/ operator not implemented"); }
-        | expr '%' expr { error("% operator not implemented"); }
-        | '!' expr      { error("! operator not implemented"); }
-        | '~' expr      { error("~ operator not implemented"); }
-        | '+' expr %prec '!'
-                        { error("unary + operator not implemented"); }
-        | '-' expr %prec '!'
-                        { error("unary - operator not implemented"); }
+expr    : ID   '=' expr { 
+	int place;
+	// check ID is in table for local variables (level=1)
+	// add code to get place information for ID
+	// if type of ID is integer:
+	emit2(istore, place);
+	// else if type of ID is float:
+	emit2(fstore, place);
+
+	emit(dup); emit2(istore, $1->localvar); 
+	}
+
+	/* Every one of these needs the code above */
+        | ID   PA  expr { emit2(iload, $1->localvar); emit(iadd); 
+				emit(dup); emit2(istore, $1->localvar); }
+        | ID   TA  expr { emit2(iload, $1->localvar); emit(imul); 
+				emit(dup); emit2(istore, $1->localvar); }
+        | ID   AA  expr { emit2(iload, $1->localvar); emit(iand); 
+				emit(dup); emit2(istore, $1->localvar); }
+        | ID   XA  expr { emit2(iload, $1->localvar); emit(ixor); 
+				emit(dup); emit2(istore, $1->localvar); }
+        | ID   OA  expr { emit2(iload, $1->localvar); emit(ior);
+				emit(dup); emit2(istore, $1->localvar); }
+
+	/* swap-required rules */
+        | ID   LA  expr { emit2(iload, $1->localvar); emit(swap); emit(ishl); 
+				emit(dup); emit2(istore, $1->localvar); }
+        | ID   RA  expr { emit2(iload, $1->localvar); emit(swap); emit(ishr); 
+				emit(dup); emit2(istore, $1->localvar); }
+        | ID   DA  expr { emit2(iload, $1->localvar); emit(swap); emit(idiv); 
+				emit(dup); emit2(istore, $1->localvar); }
+        | ID   MA  expr { emit2(iload, $1->localvar); emit(swap); emit(irem); 
+				emit(dup); emit2(istore, $1->localvar); }
+        | ID   NA  expr { emit2(iload, $1->localvar); emit(swap); emit(isub); 
+				emit(dup); emit2(istore, $1->localvar); }
+
+
+	/* evaluates both terms. True short-circuit evaluation needs a marker non-terminal */
+        | expr OR  expr { emit(ior); emit3(ifne, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+        | expr AN  expr { emit3(ifeq, 10); emit3(ifeq, 11); emit(iconst_1); emit3(goto_, 6); emit(pop); emit(iconst_0); }
+
+        | expr '|' expr { emit(ior); }
+        | expr '^' expr { emit(ixor); }
+        | expr '&' expr { emit(iand); }
+
+	/* If the evaluation is true, branch. Otherwise, flow continues. */
+	/* True should emit 1, false 0, so use offsets and jumps to */
+	/* emit the correct one. */
+        | expr EQ  expr { emit3(if_icmpeq, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+        | expr NE  expr { emit3(if_icmpne, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+        | expr '<' expr { emit3(if_icmplt, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+        | expr '>' expr { emit3(if_icmpgt, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+        | expr LE  expr { emit3(if_icmple, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+        | expr GE  expr { emit3(if_icmpge, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+	/* comparisons */
+
+        | expr LS  expr { emit(ishl); }
+        | expr RS  expr { emit(ishr); }
+        | expr '+' expr { emit(iadd); }
+        | expr '-' expr { emit(isub); }
+        | expr '*' expr { emit(imul); }
+        | expr '/' expr { emit(idiv); }
+        | expr '%' expr { emit(irem); }
+
+	/* If true, emit false. If false, emit true. ifeq flows forward if value is 1, jumps if 0. */
+        | '!' expr      { emit3(ifeq, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+        | '~' expr      { /* TODO: TO BE COMPLETED */ error("~ operator not implemented"); }	 { /* emit(); */ }
+        | '+' expr %prec '!' /* '+' at same precedence level as '!' */ { /* do nothing */ }
+        | '-' expr %prec '!' /* '-' at same precedence level as '!' */ { emit(ineg); }
         | '(' expr ')'
         | '$' INT8      { // check that we are in main()
 			  if (is_in_main)
@@ -315,11 +349,11 @@ expr    : ID   '=' expr { error("= operator not implemented"); }
 			  else
 			  	error("invalid use of $# in function");
 			}
-        | PP ID         { error("pre ++ operator not implemented"); }
-        | NN ID         { error("pre -- operator not implemented"); }
-        | ID PP         { error("post ++ operator not implemented"); }
-        | ID NN         { error("post -- operator not implemented"); }
-        | ID            { error("variable use not implemented"); }
+	| PP ID { emit32(iinc, $2->localvar, 1); emit2(iload, $2->localvar); }
+	| NN ID { emit32(iinc, $2->localvar, -1); emit2(iload, $2->localvar); }
+	| ID PP { emit2(iload, $1->localvar); emit32(iinc, $1->localvar, 1); }
+	| ID NN { emit2(iload, $1->localvar); emit32(iinc, $1->localvar, -1); }        
+	| ID            { emit2(iload, $1->localvar); }
         | INT8          { emit2(bipush, $1); }
         | INT16         { emit3(sipush, $1); }
         | INT32         { emit2(ldc, constant_pool_add_Integer(&cf, $1)); }
