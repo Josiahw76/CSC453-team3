@@ -157,10 +157,18 @@ func	: MAIN '(' ')' Mmain block
 	if (cf.method_count > MAXFUN)
 		error("Max number of functions exceeded");
 
+			// save width information
 			addwidth(top_tblptr, top_offset);
-			enter procedure in global table?
+
+			// save table for enterproc
+			table = top_tblptr;
+
+			// exit local scope by popping
 			pop_tblptr;
 			pop_offset;
+
+			// enter procedure in global table
+			enterproc(top_tblptr, $1, $1.type, table)
 */			
 
 			}
