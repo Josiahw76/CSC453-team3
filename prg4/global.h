@@ -24,6 +24,15 @@ struct Entry
 	struct Table *table;	/* its table (when entry is a function) */
 };
 
+// Josiah: Expr struct definition
+
+struct Expr {
+	Backpatchlist *truelist;
+	Backpatchlist *falselist;
+	Type type;
+};
+typedef struct Expr Expr;
+
 typedef struct Entry Entry;
 
 struct Table

@@ -39,6 +39,7 @@ static int is_in_main = 0;
   char *str;    /* token value yylval.str is the value of a string constant */
   unsigned loc; /* location of instruction to backpatch */
   Type typ;	/* type descriptor */
+  Expr exp;
 }
 
 /* declare ID token and its attribute type */
@@ -79,6 +80,8 @@ static int is_in_main = 0;
 %type <typ> type list args
 
 %type <num> ptr
+
+%type <exp> expr
 
 %%
 
@@ -141,8 +144,9 @@ func	: MAIN '(' ')' Mmain block
 	| type ID '(' Margs args ')' block
 			{ /* TASK 3: TO BE COMPLETED */
 
-			/* 
-			mkfun($1.type, ?);		
+			// in args: "args | type ID {$$ = $1}"
+			// $5 directly passes in the type
+			mkfun($5, $1);		
 
 		cf.methods[cf.method_count].access = ACC_PUBLIC | ACC_STATIC;
 		cf.methods[cf.method_count].name = $2;
@@ -169,7 +173,7 @@ func	: MAIN '(' ')' Mmain block
 
 			// enter procedure in global table
 			enterproc(top_tblptr, $1, $1.type, table)
-*/			
+			
 
 			}
 	;
@@ -255,15 +259,53 @@ args	: args ',' type ID
 			}
 	;
 
+/* Josiah: For the two rules below I simply copied the above while maintaining
+	   proper positions for $ references */
 list	: list ',' ID
 			{ /* TASK 1 and 4: TO BE COMPLETED */
 			  /* $1 is the type */
-			  /* $3 == 1 means pointer type for ID, e.g. char* so use mkstr() */
-			  $$ = $1;
+			  /* $3 == 1 means pointer type for ID, e.g. char* so use mkstr() */		
+			// Global variable declaration
+			if (top_tblptr->level == 0) {
+			cf.fields[cf.field_count].access = ACC_STATIC;
+			cf.fields[cf.field_count].name = $3->lexptr;
+			cf.fields[cf.field_count].descriptor = $1;
+			cf.field_count++;
+			enter(top_tblptr, $3, $1, constant_pool_add_Fieldref(
+				&cf, cf.name, $3->lexptr, $1));
+
+			// Local variable declaration
+			} else {
+			if ($2 && ischar($1))
+				enter(top_tblptr, $3, mkstr(), top_offset++);
+			else
+				enter(top_tblptr, $3, $1, top_offset++);
 			}
+			$$ = $1;
+			}
+
+			
 	| type ID	{ /* TASK 1 and 4: TO BE COMPLETED */
 			  /* $2 == 1 means pointer type for ID, e.g. char* so use mkstr() */
+			// Global variable declaration
+
+			if (top_tblptr->level == 0) {
+			cf.fields[cf.field_count].access = ACC_STATIC;
+			cf.fields[cf.field_count].name = $2->lexptr;
+			cf.fields[cf.field_count].descriptor = $1;
+			cf.field_count++;
+			enter(top_tblptr, $2, $1, constant_pool_add_Fieldref(
+				&cf, cf.name, $2->lexptr, $1));
+			
+			// Local variable declaration
+			} else {
+			if ($2 && ischar($1))
+				enter(top_tblptr, $3, mkstr(), top_offset++);
+			else
+				enter(top_tblptr, $3, $1, top_offset++);
+
 			  $$ = $1;
+			}
 			}
 	;
 
@@ -306,44 +348,588 @@ exprs	: exprs ',' expr
 	;
 
 /* TASK 1: TO BE COMPLETED (use pr3 code, then work on assign operators): */
-expr    : ID   '=' expr { 
-	int place;
-	// check ID is in table for local variables (level=1)
-	// add code to get place information for ID
-	// if type of ID is integer:
-	emit2(istore, place);
-	// else if type of ID is float:
-	emit2(fstore, place);
+expr    : ID   '=' expr {
+	// Taken from the assignment part 5
+       	int place = getplace(top_tblptr, $1);
+	if (isint(gettype(top_tblptr, $1))) { 
+		if (isfloat($3.type)
+			emit(f2i);
+		if (getlevel(top_tblptr, $1) == 0)
+			emit3(putstatic, place);
+		else
+			emit2(istore, place);
+	} else if (isfloat(gettype(top_tblptr, $1))) { 
+		if (isint($3.type)
+			emit(i2f);
 
-	emit(dup); emit2(istore, $1->localvar); 
+		if (getlevel(top_tblptr, $1) == 0)
+			emit3(putstatic, place);
+		else
+			emit2(fstore, place);
+	} else if (isstr(get type(top_tblptr, $1)) && isstr($3.type)) { 
+		if (getlevel(top_tblptr, $1) == 0)
+			emit3(putstatic, place);
+		else
+			emit2(astore, place);
+	}
+		else
+			error("Type error");
+	$$.type = $3.type;
 	}
 
-	/* Every one of these needs the code above */
-        | ID   PA  expr { emit2(iload, $1->localvar); emit(iadd); 
-				emit(dup); emit2(istore, $1->localvar); }
-        | ID   TA  expr { emit2(iload, $1->localvar); emit(imul); 
-				emit(dup); emit2(istore, $1->localvar); }
-        | ID   AA  expr { emit2(iload, $1->localvar); emit(iand); 
-				emit(dup); emit2(istore, $1->localvar); }
-        | ID   XA  expr { emit2(iload, $1->localvar); emit(ixor); 
-				emit(dup); emit2(istore, $1->localvar); }
-        | ID   OA  expr { emit2(iload, $1->localvar); emit(ior);
-				emit(dup); emit2(istore, $1->localvar); }
+
+
+        | ID   PA  expr {
+	// Get place of variable
+       	int place = getplace(top_tblptr, $1);
+
+	// If swap is required, it is placed into the stack like so:
+	// emit(load var)
+	// emit(swap) <-
+	// emit(operation)
+
+	// If ID is an integer
+	if (isint(gettype(top_tblptr, $1))) { 
+
+		// If Expr is a float, convert to int
+		if (isfloat($3.type))
+			emit(f2i);
+
+		//  Store the top (I) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(iadd);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(iload, place);
+			emit(iadd);
+			emit(dup);
+			emit2(istore, place);
+		}
+
+	// If ID is a float
+	} else if (isfloat(gettype(top_tblptr, $1))) { 
+
+		// If expr is an int, convert to float
+		if (isint($3.type))
+			emit(i2f);
+
+		// Store the top (F) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(fadd);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(fload, place);
+			emit(fadd);
+			emit(dup);
+			emit2(fstore, place);
+		}
+
+	// If ID is a string, reject it
+	} else {
+		error("Type error");
+	}
+	$$.type = $3.type;
+	}
+
+        | ID   TA  expr {
+	// Get place of variable
+       	int place = getplace(top_tblptr, $1);
+
+	// If ID is an integer
+	if (isint(gettype(top_tblptr, $1))) { 
+
+		// If Expr is a float, convert to int
+		if (isfloat($3.type))
+			emit(f2i);
+
+		//  Store the top (I) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(imul);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(iload, place);
+			emit(imul);
+			emit(dup);
+			emit2(istore, place);
+		}
+
+	// If ID is a float
+	} else if (isfloat(gettype(top_tblptr, $1))) { 
+
+		// If expr is an int, convert to float
+		if (isint($3.type))
+			emit(i2f);
+
+		// Store the top (F) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(fmul);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(fload, place);
+			emit(fmul);
+			emit(dup);
+			emit2(fstore, place);
+		}
+
+	// If ID is a string, reject it
+	}
+	else
+		error("Type error");
+	$$.type = $3.type;
+
+}
+        | ID   AA  expr {
+	// Get place of variable
+       	int place = getplace(top_tblptr, $1);
+
+	// If Expr is a float, convert to int
+	if (isfloat($3.type))
+		emit(f2i);
+
+	// If ID is an integer
+	if (isint(gettype(top_tblptr, $1))) { 
+
+
+		//  Store the top (I) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			// emit(swap);						
+			emit(iand);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(iload, place);
+			// emit(swap);						
+			emit(iand);
+			emit(dup);
+			emit2(istore, place);
+		}
+
+	// If ID is a float
+	} else if (isfloat(gettype(top_tblptr, $1))) { 
+
+		// Store the top (F) value on the stack
+		// Convert to an integer
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(f2i);
+			// emit(swap);			
+			emit(iand);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(fload, place);
+			emit(f2i);
+			// emit(swap);						
+			emit(iand);
+			emit(dup);
+			emit2(fstore, place);
+		}
+
+	// If ID is a string, reject it
+	}
+	else
+		error("Type error");
+	$$.type = $3.type;
+
+}
+        | ID   XA  expr {
+	// Get place of variable
+       	int place = getplace(top_tblptr, $1);
+
+	// If Expr is a float, convert to int
+	if (isfloat($3.type))
+		emit(f2i);
+
+	// If ID is an integer
+	if (isint(gettype(top_tblptr, $1))) { 
+
+
+		//  Store the top (I) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			// emit(swap);						
+			emit(ixor);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(iload, place);
+			// emit(swap);						
+			emit(ixor);
+			emit(dup);
+			emit2(istore, place);
+		}
+
+	// If ID is a float
+	} else if (isfloat(gettype(top_tblptr, $1))) { 
+
+		// Store the top (F) value on the stack
+		// Convert to an integer
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(f2i);
+			// emit(swap);			
+			emit(ixor);
+			emit(dup);			
+			emit3(putstatic, place);
+		} else {
+			emit2(fload, place);
+			emit(f2i);
+			// emit(swap);						
+			emit(ixor);
+			emit(dup);
+			emit2(fstore, place);
+		}
+
+	// If ID is a string, reject it
+	}
+	else
+		error("Type error");
+	$$.type = $3.type;
+}
+        | ID   OA  expr {
+	// Get place of variable
+       	int place = getplace(top_tblptr, $1);
+
+	// If Expr is a float, convert to int
+	if (isfloat($3.type))
+		emit(f2i);
+
+	// If ID is an integer
+	if (isint(gettype(top_tblptr, $1))) { 
+
+
+		//  Store the top (I) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			// emit(swap);						
+			emit(ior);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(iload, place);
+			// emit(swap);						
+			emit(ior);
+			emit(dup);
+			emit2(istore, place);
+		}
+
+	// If ID is a float
+	} else if (isfloat(gettype(top_tblptr, $1))) { 
+
+		// Store the top (F) value on the stack
+		// Convert to an integer
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(f2i);
+			// emit(swap);			
+			emit(ior);
+			emit(dup);			
+			emit3(putstatic, place);
+		} else {
+			emit2(fload, place);
+			emit(f2i);
+			// emit(swap);						
+			emit(ior);
+			emit(dup);
+			emit2(fstore, place);
+		}
+
+	// If ID is a string, reject it
+	}
+	else
+		error("Type error");
+	$$.type = $3.type;
+
+}
 
 	/* swap-required rules */
-        | ID   LA  expr { emit2(iload, $1->localvar); emit(swap); emit(ishl); 
-				emit(dup); emit2(istore, $1->localvar); }
-        | ID   RA  expr { emit2(iload, $1->localvar); emit(swap); emit(ishr); 
-				emit(dup); emit2(istore, $1->localvar); }
-        | ID   DA  expr { emit2(iload, $1->localvar); emit(swap); emit(idiv); 
-				emit(dup); emit2(istore, $1->localvar); }
-        | ID   MA  expr { emit2(iload, $1->localvar); emit(swap); emit(irem); 
-				emit(dup); emit2(istore, $1->localvar); }
-        | ID   NA  expr { emit2(iload, $1->localvar); emit(swap); emit(isub); 
-				emit(dup); emit2(istore, $1->localvar); }
+        | ID   LA  expr {
+	// Get place of variable
+       	int place = getplace(top_tblptr, $1);
+
+	// If Expr is a float, convert to int
+	if (isfloat($3.type))
+		emit(f2i);
+
+	// If ID is an integer
+	if (isint(gettype(top_tblptr, $1))) { 
 
 
-	/* evaluates both terms. True short-circuit evaluation needs a marker non-terminal */
+		//  Store the top (I) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(swap);						
+			emit(ishl);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(iload, place);
+			emit(swap);						
+			emit(ishl);
+			emit(dup);
+			emit2(istore, place);
+		}
+
+	// If ID is a float
+	} else if (isfloat(gettype(top_tblptr, $1))) { 
+
+		// Store the top (F) value on the stack
+		// Convert to an integer
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(f2i);
+			emit(swap);			
+			emit(ishl);
+			emit(dup);			
+			emit3(putstatic, place);
+		} else {
+			emit2(fload, place);
+			emit(f2i);
+			emit(swap);						
+			emit(ishl);
+			emit(dup);
+			emit2(fstore, place);
+		}
+
+	// If ID is a string, reject it
+	}
+	else
+		error("Type error");
+	$$.type = $3.type;
+
+}
+        | ID   RA  expr {
+	// Get place of variable
+       	int place = getplace(top_tblptr, $1);
+
+	// If Expr is a float, convert to int
+	if (isfloat($3.type))
+		emit(f2i);
+
+	// If ID is an integer
+	if (isint(gettype(top_tblptr, $1))) { 
+
+
+		//  Store the top (I) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(swap);						
+			emit(ishr);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(iload, place);
+			emit(swap);						
+			emit(ishr);
+			emit(dup);
+			emit2(istore, place);
+		}
+
+	// If ID is a float
+	} else if (isfloat(gettype(top_tblptr, $1))) { 
+
+		// Store the top (F) value on the stack
+		// Convert to an integer
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(f2i);
+			emit(swap);			
+			emit(ishr);
+			emit(dup);			
+			emit3(putstatic, place);
+		} else {
+			emit2(fload, place);
+			emit(f2i);
+			emit(swap);						
+			emit(ishr);
+			emit(dup);
+			emit2(fstore, place);
+		}
+
+	// If ID is a string, reject it
+	}
+	else
+		error("Type error");
+	$$.type = $3.type;
+
+}
+        | ID   DA  expr {
+	// Get place of variable
+       	int place = getplace(top_tblptr, $1);
+
+	// If ID is an integer
+	if (isint(gettype(top_tblptr, $1))) { 
+
+		// If Expr is a float, convert to int
+		if (isfloat($3.type))
+			emit(f2i);
+
+		//  Store the top (I) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(swap);						
+			emit(idiv);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(iload, place);
+			emit(swap);			
+			emit(idiv);
+			emit(dup);
+			emit2(istore, place);
+		}
+
+	// If ID is a float
+	} else if (isfloat(gettype(top_tblptr, $1))) { 
+
+		// If expr is an int, convert to float
+		if (isint($3.type))
+			emit(i2f);
+
+		// Store the top (F) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(swap);			
+			emit(fdiv);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(fload, place);
+			emit(swap);			
+			emit(fdiv);
+			emit(dup);
+			emit2(fstore, place);
+		}
+
+	// If ID is a string, reject it
+	}
+	else
+		error("Type error");
+	$$.type = $3.type;
+
+}
+        | ID   MA  expr {
+	// Get place of variable
+       	int place = getplace(top_tblptr, $1);
+
+	// If ID is an integer
+	if (isint(gettype(top_tblptr, $1))) { 
+
+		// If Expr is a float, convert to int
+		if (isfloat($3.type))
+			emit(f2i);
+
+		//  Store the top (I) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(swap);						
+			emit(irem);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(iload, place);
+			emit(swap);			
+			emit(irem);
+			emit(dup);
+			emit2(istore, place);
+		}
+
+	// If ID is a float
+	} else if (isfloat(gettype(top_tblptr, $1))) { 
+
+		// If expr is an int, convert to float
+		if (isint($3.type))
+			emit(i2f);
+
+		// Store the top (F) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(swap);			
+			emit(frem);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(fload, place);
+			emit(swap);			
+			emit(frem);
+			emit(dup);
+			emit2(fstore, place);
+		}
+
+	// If ID is a string, reject it
+	}
+	else
+		error("Type error");
+	$$.type = $3.type;
+
+}
+        | ID   NA  expr {
+	// Get place of variable
+       	int place = getplace(top_tblptr, $1);
+
+	// If ID is an integer
+	if (isint(gettype(top_tblptr, $1))) { 
+
+		// If Expr is a float, convert to int
+		if (isfloat($3.type))
+			emit(f2i);
+
+		//  Store the top (I) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(swap);						
+			emit(isub);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(iload, place);
+			emit(swap);			
+			emit(isub);
+			emit(dup);
+			emit2(istore, place);
+		}
+
+	// If ID is a float
+	} else if (isfloat(gettype(top_tblptr, $1))) { 
+
+		// If expr is an int, convert to float
+		if (isint($3.type))
+			emit(i2f);
+
+		// Store the top (F) value on the stack
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+			emit(swap);			
+			emit(fsub);
+			emit(dup);
+			emit3(putstatic, place);
+		} else {
+			emit2(fload, place);
+			emit(swap);			
+			emit(fsub);
+			emit(dup);
+			emit2(fstore, place);
+		}
+
+	// If ID is a string, reject it
+	}
+	else
+		error("Type error");
+	$$.type = $3.type;
+
+}
+
+
+	/* evaluates both terms. Short-circuit to be implemented soon */
         | expr OR  expr { emit(ior); emit3(ifne, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
         | expr AN  expr { emit3(ifeq, 10); emit3(ifeq, 11); emit(iconst_1); emit3(goto_, 6); emit(pop); emit(iconst_0); }
 
@@ -360,8 +946,8 @@ expr    : ID   '=' expr {
         | expr '>' expr { emit3(if_icmpgt, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
         | expr LE  expr { emit3(if_icmple, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
         | expr GE  expr { emit3(if_icmpge, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
-	/* comparisons */
 
+	/* Type-checking to be implemented soon */
         | expr LS  expr { emit(ishl); }
         | expr RS  expr { emit(ishr); }
         | expr '+' expr { emit(iadd); }
@@ -389,15 +975,35 @@ expr    : ID   '=' expr {
 	| NN ID { emit32(iinc, $2->localvar, -1); emit2(iload, $2->localvar); }
 	| ID PP { emit2(iload, $1->localvar); emit32(iinc, $1->localvar, 1); }
 	| ID NN { emit2(iload, $1->localvar); emit32(iinc, $1->localvar, -1); }        
-	| ID            { emit2(iload, $1->localvar); }
+	| ID 
+	{
+		int place = getplace(top_tblptr, $1);
+
+		// Global variable
+		if (getlevel(top_tblptr, $1) == 0) {
+			emit3(getstatic, place);
+		}
+		// Local variable
+		else {
+
+			if (isint($1))
+				emit2(iload, place);
+			else if (isfloat($1))
+				emit2(fload, place);
+		}
+	}
         | INT8          { emit2(bipush, $1); }
         | INT16         { emit3(sipush, $1); }
         | INT32         { emit2(ldc, constant_pool_add_Integer(&cf, $1)); }
 	| FLT		{ emit2(ldc, constant_pool_add_Float(&cf, $1)); }
-	| STR		{ emit2(ldc, constant_pool_add_String(&cf, constant_pool_add_Utf8(&cf, $1))); }
+	| STR		{ emit2(ldc, constant_pool_add_String(&cf, 
+				constant_pool_add_Utf8(&cf, $1))); }
 	| ID '(' exprs ')'
-			{ /* TASK 3: TO BE COMPLETED */
-			  error("function call not implemented");
+			{ // Emits code to implement function call
+			   emit3(invokestatic, constant_pool_add_Methodref(
+				&cf, cf.name, $1->lexptr,
+				 gettype(top_tblptr, $1)));
+			   $$.type = mkret(gettype(top_tblptr, $1));
 			}
         ;
 
