@@ -150,7 +150,7 @@ func	: MAIN '(' ')' Mmain block
 
 		cf.methods[cf.method_count].access = ACC_PUBLIC | ACC_STATIC;
 		cf.methods[cf.method_count].name = $2;
-		cf.methods[cf.method_count].descriptor = $1.type;
+		cf.methods[cf.method_count].descriptor = $1;
 	cf.methods[cf.method_count].code_length = pc; // the code size
 	cf.methods[cf.method_count].code = copy_code();
 	if (!cf.methods[cf.method_count].code)
@@ -165,14 +165,14 @@ func	: MAIN '(' ')' Mmain block
 			addwidth(top_tblptr, top_offset);
 
 			// save table for enterproc
-			table = top_tblptr;
+			Table *table = top_tblptr;
 
 			// exit local scope by popping
 			pop_tblptr;
 			pop_offset;
 
 			// enter procedure in global table
-			enterproc(top_tblptr, $1, $1.type, table)
+			enterproc(top_tblptr, $1, $1, table);
 			
 
 			}
@@ -347,26 +347,26 @@ exprs	: exprs ',' expr
 	| expr
 	;
 
-/* TASK 1: TO BE COMPLETED (use pr3 code, then work on assign operators): */
+/************************** COMPOUND ASSIGNMENT *******************************/
 expr    : ID   '=' expr {
 	// Taken from the assignment part 5
        	int place = getplace(top_tblptr, $1);
 	if (isint(gettype(top_tblptr, $1))) { 
-		if (isfloat($3.type)
+		if (isfloat($3.type))
 			emit(f2i);
 		if (getlevel(top_tblptr, $1) == 0)
 			emit3(putstatic, place);
 		else
 			emit2(istore, place);
 	} else if (isfloat(gettype(top_tblptr, $1))) { 
-		if (isint($3.type)
+		if (isint($3.type))
 			emit(i2f);
 
 		if (getlevel(top_tblptr, $1) == 0)
 			emit3(putstatic, place);
 		else
 			emit2(fstore, place);
-	} else if (isstr(get type(top_tblptr, $1)) && isstr($3.type)) { 
+	} else if (isstr(gettype(top_tblptr, $1)) && isstr($3.type)) { 
 		if (getlevel(top_tblptr, $1) == 0)
 			emit3(putstatic, place);
 		else
@@ -929,17 +929,18 @@ expr    : ID   '=' expr {
 }
 
 
-	/* evaluates both terms. Short-circuit to be implemented soon */
+	/* evaluates both terms for now. Short-circuit to be implemented soon */
         | expr OR  expr { emit(ior); emit3(ifne, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
         | expr AN  expr { emit3(ifeq, 10); emit3(ifeq, 11); emit(iconst_1); emit3(goto_, 6); emit(pop); emit(iconst_0); }
 
+	/* bitwise operations */
         | expr '|' expr { emit(ior); }
         | expr '^' expr { emit(ixor); }
         | expr '&' expr { emit(iand); }
 
-	/* If the evaluation is true, branch. Otherwise, flow continues. */
-	/* True should emit 1, false 0, so use offsets and jumps to */
-	/* emit the correct one. */
+	/* If the evaluation is true, branch. Otherwise, flow continues.
+	   True should emit 1, false 0, so use offsets and jumps to
+	   emit the correct one. */
         | expr EQ  expr { emit3(if_icmpeq, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
         | expr NE  expr { emit3(if_icmpne, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
         | expr '<' expr { emit3(if_icmplt, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
@@ -961,7 +962,7 @@ expr    : ID   '=' expr {
         | '~' expr      { /* TODO: TO BE COMPLETED */ error("~ operator not implemented"); }	 { /* emit(); */ }
         | '+' expr %prec '!' /* '+' at same precedence level as '!' */ { /* do nothing */ }
         | '-' expr %prec '!' /* '-' at same precedence level as '!' */ { emit(ineg); }
-        | '(' expr ')'
+        | '(' expr ')' {}
         | '$' INT8      { // check that we are in main()
 			  if (is_in_main)
 			  {	emit(aload_1);

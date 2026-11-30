@@ -26,7 +26,8 @@ struct Entry
 
 // Josiah: Backpatchlist definition
 struct Backpatchlist {
-	int *address;
+	int location;
+	
 };
 typedef struct Backpatchlist Backpatchlist;
 

@@ -3,6 +3,7 @@
 %option noyywrap
 %option yylineno
 %option nounistd
+%option never-interactive
 
 %{
 #include "global.h"
@@ -32,7 +33,8 @@ str             \"(\\\"|\\\n|[^"])*\"
 %%
 
 [ \t\v\n\f\r]                  /* skip white space */
-___                            /* TO BE COMPLETED: ignore inline and multiline comments */
+(\/\/[^\n]*)|(\/\*([^*]|\*+[^*/])*\*+\/)	{/* multiline comment */}
+"//"[^\n]*					{/* inline comment */}
 {id}                           { return install_id(); }
 {oct}                          { return install_oct(); }
 {hex}                          { return install_hex(); }

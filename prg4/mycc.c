@@ -606,10 +606,10 @@ static const yytype_int16 yyrline[] =
      254,   264,   288,   316,   317,   321,   322,   323,   325,   327,
      329,   331,   333,   339,   342,   343,   346,   347,   351,   382,
      438,   489,   544,   598,   655,   710,   765,   820,   875,   933,
-     934,   936,   937,   938,   943,   944,   945,   946,   947,   948,
-     951,   952,   953,   954,   955,   956,   957,   960,   961,   961,
-     962,   963,   964,   965,   974,   975,   976,   977,   978,   995,
-     996,   997,   998,   999,  1001,  1010,  1013,  1016,  1021,  1026
+     934,   937,   938,   939,   944,   945,   946,   947,   948,   949,
+     952,   953,   954,   955,   956,   957,   958,   961,   962,   962,
+     963,   964,   965,   966,   975,   976,   977,   978,   979,   996,
+     997,   998,   999,  1000,  1002,  1011,  1014,  1017,  1022,  1027
 };
 #endif
 
@@ -1415,7 +1415,7 @@ yyreduce:
 
 		cf.methods[cf.method_count].access = ACC_PUBLIC | ACC_STATIC;
 		cf.methods[cf.method_count].name = (yyvsp[-5].sym);
-		cf.methods[cf.method_count].descriptor = (yyvsp[-6].typ).type;
+		cf.methods[cf.method_count].descriptor = (yyvsp[-6].typ);
 	cf.methods[cf.method_count].code_length = pc; // the code size
 	cf.methods[cf.method_count].code = copy_code();
 	if (!cf.methods[cf.method_count].code)
@@ -1430,14 +1430,14 @@ yyreduce:
 			addwidth(top_tblptr, top_offset);
 
 			// save table for enterproc
-			table = top_tblptr;
+			Table *table = top_tblptr;
 
 			// exit local scope by popping
 			pop_tblptr;
 			pop_offset;
 
 			// enter procedure in global table
-			enterproc(top_tblptr, (yyvsp[-6].typ), (yyvsp[-6].typ).type, table)
+			enterproc(top_tblptr, (yyvsp[-6].typ), (yyvsp[-6].typ), table);
 			
 
 			}
@@ -1665,21 +1665,21 @@ yyreduce:
 	// Taken from the assignment part 5
        	int place = getplace(top_tblptr, (yyvsp[-2].sym));
 	if (isint(gettype(top_tblptr, (yyvsp[-2].sym)))) { 
-		if (isfloat((yyvsp[0].exp).type)
+		if (isfloat((yyvsp[0].exp).type))
 			emit(f2i);
 		if (getlevel(top_tblptr, (yyvsp[-2].sym)) == 0)
 			emit3(putstatic, place);
 		else
 			emit2(istore, place);
 	} else if (isfloat(gettype(top_tblptr, (yyvsp[-2].sym)))) { 
-		if (isint((yyvsp[0].exp).type)
+		if (isint((yyvsp[0].exp).type))
 			emit(i2f);
 
 		if (getlevel(top_tblptr, (yyvsp[-2].sym)) == 0)
 			emit3(putstatic, place);
 		else
 			emit2(fstore, place);
-	} else if (isstr(get type(top_tblptr, (yyvsp[-2].sym))) && isstr((yyvsp[0].exp).type)) { 
+	} else if (isstr(gettype(top_tblptr, (yyvsp[-2].sym))) && isstr((yyvsp[0].exp).type)) { 
 		if (getlevel(top_tblptr, (yyvsp[-2].sym)) == 0)
 			emit3(putstatic, place);
 		else
@@ -2300,133 +2300,139 @@ yyreduce:
     break;
 
   case 51: /* expr: expr '|' expr  */
-#line 936 "mycc.y"
+#line 937 "mycc.y"
                         { emit(ior); }
 #line 2306 "mycc.c"
     break;
 
   case 52: /* expr: expr '^' expr  */
-#line 937 "mycc.y"
+#line 938 "mycc.y"
                         { emit(ixor); }
 #line 2312 "mycc.c"
     break;
 
   case 53: /* expr: expr '&' expr  */
-#line 938 "mycc.y"
+#line 939 "mycc.y"
                         { emit(iand); }
 #line 2318 "mycc.c"
     break;
 
   case 54: /* expr: expr EQ expr  */
-#line 943 "mycc.y"
+#line 944 "mycc.y"
                         { emit3(if_icmpeq, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
 #line 2324 "mycc.c"
     break;
 
   case 55: /* expr: expr NE expr  */
-#line 944 "mycc.y"
+#line 945 "mycc.y"
                         { emit3(if_icmpne, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
 #line 2330 "mycc.c"
     break;
 
   case 56: /* expr: expr '<' expr  */
-#line 945 "mycc.y"
+#line 946 "mycc.y"
                         { emit3(if_icmplt, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
 #line 2336 "mycc.c"
     break;
 
   case 57: /* expr: expr '>' expr  */
-#line 946 "mycc.y"
+#line 947 "mycc.y"
                         { emit3(if_icmpgt, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
 #line 2342 "mycc.c"
     break;
 
   case 58: /* expr: expr LE expr  */
-#line 947 "mycc.y"
+#line 948 "mycc.y"
                         { emit3(if_icmple, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
 #line 2348 "mycc.c"
     break;
 
   case 59: /* expr: expr GE expr  */
-#line 948 "mycc.y"
+#line 949 "mycc.y"
                         { emit3(if_icmpge, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
 #line 2354 "mycc.c"
     break;
 
   case 60: /* expr: expr LS expr  */
-#line 951 "mycc.y"
+#line 952 "mycc.y"
                         { emit(ishl); }
 #line 2360 "mycc.c"
     break;
 
   case 61: /* expr: expr RS expr  */
-#line 952 "mycc.y"
+#line 953 "mycc.y"
                         { emit(ishr); }
 #line 2366 "mycc.c"
     break;
 
   case 62: /* expr: expr '+' expr  */
-#line 953 "mycc.y"
+#line 954 "mycc.y"
                         { emit(iadd); }
 #line 2372 "mycc.c"
     break;
 
   case 63: /* expr: expr '-' expr  */
-#line 954 "mycc.y"
+#line 955 "mycc.y"
                         { emit(isub); }
 #line 2378 "mycc.c"
     break;
 
   case 64: /* expr: expr '*' expr  */
-#line 955 "mycc.y"
+#line 956 "mycc.y"
                         { emit(imul); }
 #line 2384 "mycc.c"
     break;
 
   case 65: /* expr: expr '/' expr  */
-#line 956 "mycc.y"
+#line 957 "mycc.y"
                         { emit(idiv); }
 #line 2390 "mycc.c"
     break;
 
   case 66: /* expr: expr '%' expr  */
-#line 957 "mycc.y"
+#line 958 "mycc.y"
                         { emit(irem); }
 #line 2396 "mycc.c"
     break;
 
   case 67: /* expr: '!' expr  */
-#line 960 "mycc.y"
+#line 961 "mycc.y"
                         { emit3(ifeq, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
 #line 2402 "mycc.c"
     break;
 
   case 68: /* $@1: %empty  */
-#line 961 "mycc.y"
+#line 962 "mycc.y"
                         { /* TODO: TO BE COMPLETED */ error("~ operator not implemented"); }
 #line 2408 "mycc.c"
     break;
 
   case 69: /* expr: '~' expr $@1  */
-#line 961 "mycc.y"
+#line 962 "mycc.y"
                                                                                                  { /* emit(); */ }
 #line 2414 "mycc.c"
     break;
 
   case 70: /* expr: '+' expr  */
-#line 962 "mycc.y"
+#line 963 "mycc.y"
                                                                        { /* do nothing */ }
 #line 2420 "mycc.c"
     break;
 
   case 71: /* expr: '-' expr  */
-#line 963 "mycc.y"
+#line 964 "mycc.y"
                                                                        { emit(ineg); }
 #line 2426 "mycc.c"
     break;
 
-  case 73: /* expr: '$' INT8  */
+  case 72: /* expr: '(' expr ')'  */
 #line 965 "mycc.y"
+                       {}
+#line 2432 "mycc.c"
+    break;
+
+  case 73: /* expr: '$' INT8  */
+#line 966 "mycc.y"
                         { // check that we are in main()
 			  if (is_in_main)
 			  {	emit(aload_1);
@@ -2436,35 +2442,35 @@ yyreduce:
 			  else
 			  	error("invalid use of $# in function");
 			}
-#line 2440 "mycc.c"
-    break;
-
-  case 74: /* expr: PP ID  */
-#line 974 "mycc.y"
-                { emit32(iinc, (yyvsp[0].sym)->localvar, 1); emit2(iload, (yyvsp[0].sym)->localvar); }
 #line 2446 "mycc.c"
     break;
 
-  case 75: /* expr: NN ID  */
+  case 74: /* expr: PP ID  */
 #line 975 "mycc.y"
-                { emit32(iinc, (yyvsp[0].sym)->localvar, -1); emit2(iload, (yyvsp[0].sym)->localvar); }
+                { emit32(iinc, (yyvsp[0].sym)->localvar, 1); emit2(iload, (yyvsp[0].sym)->localvar); }
 #line 2452 "mycc.c"
     break;
 
-  case 76: /* expr: ID PP  */
+  case 75: /* expr: NN ID  */
 #line 976 "mycc.y"
-                { emit2(iload, (yyvsp[-1].sym)->localvar); emit32(iinc, (yyvsp[-1].sym)->localvar, 1); }
+                { emit32(iinc, (yyvsp[0].sym)->localvar, -1); emit2(iload, (yyvsp[0].sym)->localvar); }
 #line 2458 "mycc.c"
     break;
 
-  case 77: /* expr: ID NN  */
+  case 76: /* expr: ID PP  */
 #line 977 "mycc.y"
-                { emit2(iload, (yyvsp[-1].sym)->localvar); emit32(iinc, (yyvsp[-1].sym)->localvar, -1); }
+                { emit2(iload, (yyvsp[-1].sym)->localvar); emit32(iinc, (yyvsp[-1].sym)->localvar, 1); }
 #line 2464 "mycc.c"
     break;
 
+  case 77: /* expr: ID NN  */
+#line 978 "mycc.y"
+                { emit2(iload, (yyvsp[-1].sym)->localvar); emit32(iinc, (yyvsp[-1].sym)->localvar, -1); }
+#line 2470 "mycc.c"
+    break;
+
   case 78: /* expr: ID  */
-#line 979 "mycc.y"
+#line 980 "mycc.y"
         {
 		int place = getplace(top_tblptr, (yyvsp[0].sym));
 
@@ -2481,87 +2487,87 @@ yyreduce:
 				emit2(fload, place);
 		}
 	}
-#line 2485 "mycc.c"
-    break;
-
-  case 79: /* expr: INT8  */
-#line 995 "mycc.y"
-                        { emit2(bipush, (yyvsp[0].num)); }
 #line 2491 "mycc.c"
     break;
 
-  case 80: /* expr: INT16  */
+  case 79: /* expr: INT8  */
 #line 996 "mycc.y"
-                        { emit3(sipush, (yyvsp[0].num)); }
+                        { emit2(bipush, (yyvsp[0].num)); }
 #line 2497 "mycc.c"
     break;
 
-  case 81: /* expr: INT32  */
+  case 80: /* expr: INT16  */
 #line 997 "mycc.y"
-                        { emit2(ldc, constant_pool_add_Integer(&cf, (yyvsp[0].num))); }
+                        { emit3(sipush, (yyvsp[0].num)); }
 #line 2503 "mycc.c"
     break;
 
-  case 82: /* expr: FLT  */
+  case 81: /* expr: INT32  */
 #line 998 "mycc.y"
-                        { emit2(ldc, constant_pool_add_Float(&cf, (yyvsp[0].flt))); }
+                        { emit2(ldc, constant_pool_add_Integer(&cf, (yyvsp[0].num))); }
 #line 2509 "mycc.c"
     break;
 
-  case 83: /* expr: STR  */
+  case 82: /* expr: FLT  */
 #line 999 "mycc.y"
+                        { emit2(ldc, constant_pool_add_Float(&cf, (yyvsp[0].flt))); }
+#line 2515 "mycc.c"
+    break;
+
+  case 83: /* expr: STR  */
+#line 1000 "mycc.y"
                         { emit2(ldc, constant_pool_add_String(&cf, 
 				constant_pool_add_Utf8(&cf, (yyvsp[0].str)))); }
-#line 2516 "mycc.c"
+#line 2522 "mycc.c"
     break;
 
   case 84: /* expr: ID '(' exprs ')'  */
-#line 1002 "mycc.y"
+#line 1003 "mycc.y"
                         { // Emits code to implement function call
 			   emit3(invokestatic, constant_pool_add_Methodref(
 				&cf, cf.name, (yyvsp[-3].sym)->lexptr,
 				 gettype(top_tblptr, (yyvsp[-3].sym))));
 			   (yyval.exp).type = mkret(gettype(top_tblptr, (yyvsp[-3].sym)));
 			}
-#line 2527 "mycc.c"
-    break;
-
-  case 85: /* K: %empty  */
-#line 1010 "mycc.y"
-                        { (yyval.loc) = pc; emit3(ifne, 0); }
 #line 2533 "mycc.c"
     break;
 
-  case 86: /* L: %empty  */
-#line 1013 "mycc.y"
-                        { (yyval.loc) = pc; }
+  case 85: /* K: %empty  */
+#line 1011 "mycc.y"
+                        { (yyval.loc) = pc; emit3(ifne, 0); }
 #line 2539 "mycc.c"
     break;
 
+  case 86: /* L: %empty  */
+#line 1014 "mycc.y"
+                        { (yyval.loc) = pc; }
+#line 2545 "mycc.c"
+    break;
+
   case 87: /* M: %empty  */
-#line 1016 "mycc.y"
+#line 1017 "mycc.y"
                         { (yyval.loc) = pc;	/* location of inst. to backpatch */
 			  emit3(ifeq, 0);
 			}
-#line 2547 "mycc.c"
+#line 2553 "mycc.c"
     break;
 
   case 88: /* N: %empty  */
-#line 1021 "mycc.y"
+#line 1022 "mycc.y"
                         { (yyval.loc) = pc;	/* location of inst. to backpatch */
 			  emit3(goto_, 0);
 			}
-#line 2555 "mycc.c"
-    break;
-
-  case 89: /* P: %empty  */
-#line 1026 "mycc.y"
-                        { emit(pop); }
 #line 2561 "mycc.c"
     break;
 
+  case 89: /* P: %empty  */
+#line 1027 "mycc.y"
+                        { emit(pop); }
+#line 2567 "mycc.c"
+    break;
 
-#line 2565 "mycc.c"
+
+#line 2571 "mycc.c"
 
       default: break;
     }
@@ -2754,7 +2760,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 1029 "mycc.y"
+#line 1030 "mycc.y"
 
 
 int main(int argc, char **argv)
