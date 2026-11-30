@@ -24,6 +24,12 @@ struct Entry
 	struct Table *table;	/* its table (when entry is a function) */
 };
 
+// Josiah: Backpatchlist definition
+struct Backpatchlist {
+	int *address;
+};
+typedef struct Backpatchlist Backpatchlist;
+
 // Josiah: Expr struct definition
 
 struct Expr {
@@ -106,5 +112,10 @@ extern int yyparse();
 extern int yyerror(const char*);
 
 extern int errnum;
+
+// Backpatch operations
+extern Backpatchlist *makeList(int location);
+extern void backpatchlist(Backpatchlist *list, int location);
+extern Backpatchlist *mergelist(Backpatchlist *list1, Backpatchlist *list2);
 
 #endif

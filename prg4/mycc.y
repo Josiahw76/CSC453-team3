@@ -246,15 +246,15 @@ type	: VOID		{ $$ = mkvoid(); }
 
 args	: args ',' type ID
 			{ if ($4 && ischar($3))
-				enter(top_tblptr, $5, mkstr(), top_offset++);
+				enter(top_tblptr, $4, mkstr(), top_offset++);
 			  else
-				enter(top_tblptr, $5, $3, top_offset++);
+				enter(top_tblptr, $4, $3, top_offset++);
 			  $$ = mkpair($1, $3);
 			}
 	| type ID	{ if ($2 && ischar($1))
-				enter(top_tblptr, $3, mkstr(), top_offset++);
+				enter(top_tblptr, $2, mkstr(), top_offset++);
 			  else
-				enter(top_tblptr, $3, $1, top_offset++);
+				enter(top_tblptr, $2, $1, top_offset++);
 			  $$ = $1;
 			}
 	;
@@ -276,7 +276,7 @@ list	: list ',' ID
 
 			// Local variable declaration
 			} else {
-			if ($2 && ischar($1))
+			if ($1 && ischar($1))
 				enter(top_tblptr, $3, mkstr(), top_offset++);
 			else
 				enter(top_tblptr, $3, $1, top_offset++);
@@ -300,9 +300,9 @@ list	: list ',' ID
 			// Local variable declaration
 			} else {
 			if ($2 && ischar($1))
-				enter(top_tblptr, $3, mkstr(), top_offset++);
+				enter(top_tblptr, $2, mkstr(), top_offset++);
 			else
-				enter(top_tblptr, $3, $1, top_offset++);
+				enter(top_tblptr, $2, $1, top_offset++);
 
 			  $$ = $1;
 			}
