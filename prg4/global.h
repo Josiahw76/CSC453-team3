@@ -24,6 +24,30 @@ struct Entry
 	struct Table *table;	/* its table (when entry is a function) */
 };
 
+
+// Tyler Backpatchlist which is a linked list of targets that are unknown
+struct Backpatchlist {
+	int loc;                      /* address of the jump where we dont know the end location yet */
+	struct Backpatchlist *next;   /* next node, or NULL at the end */
+};
+typedef struct Backpatchlist Backpatchlist;
+
+
+extern Backpatchlist *makelist(int location);
+
+extern Backpatchlist *mergelist(Backpatchlist *list1, Backpatchlist *list2);
+
+extern void backpatchlist(Backpatchlist *list, int location);
+
+// Josiah: Expr struct definition
+
+struct Expr {
+	Backpatchlist *truelist;
+	Backpatchlist *falselist;
+	Type type;
+};
+typedef struct Expr Expr;
+
 typedef struct Entry Entry;
 
 struct Table
@@ -39,18 +63,8 @@ typedef struct Table Table;
 extern Symbol *lookup(const char*);
 extern Symbol *insert(const char*, int);
 
-struct Backpatchlist {
-	int loc;                      /* address of the jump where we dont know the end location yet */
-	struct Backpatchlist *next;   /* next node, or NULL at the end */
-};
-typedef struct Backpatchlist Backpatchlist;
 
 
-extern Backpatchlist *makelist(int location);
-
-extern Backpatchlist *mergelist(Backpatchlist *list1, Backpatchlist *list2);
-
-extern void backpatchlist(Backpatchlist *list, int location);
 
 // create a new table and link to previous table in hierarchy:
 extern Table *mktable(Table *prev);
@@ -110,5 +124,6 @@ extern int yyparse();
 extern int yyerror(const char*);
 
 extern int errnum;
+
 
 #endif

@@ -1,8 +1,7 @@
 #include "global.h"
 
-/* TO BE COMPLETED: implement backpatch operations on lists */
 
-
+// Tyler
 // make list should make a new list with one jump address 
 
 Backpatchlist *makelist(int location) {
@@ -23,6 +22,7 @@ Backpatchlist *makelist(int location) {
 
 }
 
+// Tyler
 //  Merge List joins two lists into one
 // We need this if two groups of jumps need the same target 
 Backpatchlist *mergelist(Backpatchlist *list1, Backpatchlist *list2){
@@ -56,7 +56,7 @@ Backpatchlist *mergelist(Backpatchlist *list1, Backpatchlist *list2){
     return rtn;
 }
 
-
+// Tyler
 // Backpatch list fills in every jump on the list with the same target
 
 void backpatchlist(Backpatchlist *list, int location){
