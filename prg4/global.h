@@ -39,6 +39,19 @@ typedef struct Table Table;
 extern Symbol *lookup(const char*);
 extern Symbol *insert(const char*, int);
 
+struct Backpatchlist {
+	int loc;                      /* address of the jump where we dont know the end location yet */
+	struct Backpatchlist *next;   /* next node, or NULL at the end */
+};
+typedef struct Backpatchlist Backpatchlist;
+
+
+extern Backpatchlist *makelist(int location);
+
+extern Backpatchlist *mergelist(Backpatchlist *list1, Backpatchlist *list2);
+
+extern void backpatchlist(Backpatchlist *list, int location);
+
 // create a new table and link to previous table in hierarchy:
 extern Table *mktable(Table *prev);
 // print table
