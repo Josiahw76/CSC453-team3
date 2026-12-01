@@ -150,9 +150,9 @@ func	: MAIN '(' ')' Mmain block
 	// the type of main is a JVM type descriptor
 	Type type = mkfun("[Ljava/lang/String;", "V");
 	// emit the epilogue part of main()
-	emit3(getstatic, constant_pool_add_Fieldref(&cf, "java/lang/System", "out", "Lja	va/io/PrintStream;"));
+	emit3(getstatic, constant_pool_add_Fieldref(&cf, "java/lang/System", "out", "Ljava/io/PrintStream;"));
 	emit(iload_2);
-	emit3(invokevirtual, constant_pool_add_Methodref(&cf, "java/io/PrintStream", "pr	intln", "(I)V"));
+	emit3(invokevirtual, constant_pool_add_Methodref(&cf, "java/io/PrintStream", "println", "(I)V"));
 	emit(return_);
 	// method has public access and is static
 	cf.methods[cf.method_count].access = ACC_PUBLIC | ACC_STATIC;
@@ -191,7 +191,7 @@ func	: MAIN '(' ')' Mmain block
 
 	cf.methods[cf.method_count].access = ACC_PUBLIC | ACC_STATIC;
 	cf.methods[cf.method_count].name = $1->lexptr;
-	cf.methods[cf.method_count].descriptor = return_type;
+	cf.methods[cf.method_count].descriptor = type;
 	cf.methods[cf.method_count].code_length = pc; // the code size
 	cf.methods[cf.method_count].code = copy_code();
 	if (!cf.methods[cf.method_count].code)
@@ -213,7 +213,7 @@ func	: MAIN '(' ')' Mmain block
 		pop_offset;
 
 		// enter procedure in global table
-		enterproc(top_tblptr, $1, return_type, table);
+		enterproc(top_tblptr, $1, type, table);
 	}
 
 	;
@@ -268,6 +268,7 @@ Margs	:		{ /* TASK 3: TO BE COMPLETED
 			  and push offset 0 
 */
 			  Table *table = mktable(top_tblptr);
+			  push_tblptr(table);
 		      	  push_offset(0);
 			  init_code();
 			  is_in_main = 0;
@@ -441,6 +442,7 @@ expr    : ID   '=' expr {
 		else
 			error("Type error: ID = expr");
 	$$.type = $3.type;
+
 	}
 
 
@@ -1058,6 +1060,8 @@ expr    : ID   '=' expr {
 			else if (isfloat(gettype(top_tblptr, $1)))
 				emit2(fload, place);
 		}
+		$$.type = gettype(top_tblptr, $1);
+
 	}
         | INT8          { emit2(bipush, $1); }
         | INT16         { emit3(sipush, $1); }

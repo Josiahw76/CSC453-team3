@@ -10,3 +10,8 @@ prg4/Code.class
 prg4/mycc.c
 prg4/mycc.h
 prg4/mycc
+prg4/lex.yy.c
+prg4/lex.yy.h
+prg4/mycc.dSYM/Contents/Info.plist
+prg4/mycc.dSYM/Contents/Resources/DWARF/mycc
+prg4/mycc.dSYM/Contents/Resources/Relocations/aarch64/mycc.yml
