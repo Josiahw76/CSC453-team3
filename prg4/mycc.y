@@ -28,7 +28,7 @@ static int offsp = -1;
 
 /* flag to indicate we are compiling main's body (to differentiate 'return') */
 static int is_in_main = 0;
-//* Convert integer to short-circuit, no change when already short circuit */
+/* Convert integer to short-circuit, no change when already short circuit */
 static Expr circuit(Expr *expr) {
     Expr result;
 
@@ -68,6 +68,7 @@ static Type decircuit(Expr *expr) {
 }
 
 static Type return_type;
+Backpatchlist *return_list;
 
 %}
 
@@ -149,6 +150,10 @@ func	: MAIN '(' ')' Mmain block
 	Table *table;
 	// the type of main is a JVM type descriptor
 	Type type = mkfun("[Ljava/lang/String;", "V");
+
+	// Backpatch the return
+	backpatchlist(return_list, pc);
+
 	// emit the epilogue part of main()
 	emit3(getstatic, constant_pool_add_Fieldref(&cf, "java/lang/System", "out", "Ljava/io/PrintStream;"));
 	emit(iload_2);
@@ -185,6 +190,7 @@ func	: MAIN '(' ')' Mmain block
 	enterproc(top_tblptr, $1, type, table);			
 	}
 
+	// User-defined function
 	| ftype Margs args ')' block
 	{
 	Type type = mkfun($3, return_type);		
@@ -217,7 +223,7 @@ func	: MAIN '(' ')' Mmain block
 	}
 
 	;
-
+	// Assign return_type and pass ID back through ftype
 ftype	: type ID '(' 
       	{
       	return_type = $1;
@@ -292,18 +298,21 @@ type	: VOID		{ $$ = mkvoid(); }
 	;
 
 args	: args ',' type ID
-			{ if ($4 && ischar($3))
-				enter(top_tblptr, $4, mkstr(), top_offset++);
-			  else
-				enter(top_tblptr, $4, $3, top_offset++);
-			  $$ = mkpair($1, $3);
-			}
-	| type ID	{ if ($2 && ischar($1))
-				enter(top_tblptr, $2, mkstr(), top_offset++);
-			  else
-				enter(top_tblptr, $2, $1, top_offset++);
-			  $$ = $1;
-			}
+	{ 
+	if ($4 && ischar($3))
+		enter(top_tblptr, $4, mkstr(), top_offset++);
+	else
+		enter(top_tblptr, $4, $3, top_offset++);
+	$$ = mkpair($1, $3);
+	}
+	| type ID	
+	{ 
+	if ($2 && ischar($1))	
+		enter(top_tblptr, $2, mkstr(), top_offset++);
+	else
+		enter(top_tblptr, $2, $1, top_offset++);
+	$$ = $1;
+	}
 	;
 
 /* Josiah: For the two rules below I simply copied the above while maintaining
@@ -391,6 +400,7 @@ stmt    : ';'
         { 
 		if (is_in_main) { 
 			emit(istore_2);
+			return_list = mergelist(return_list, makelist(pc));
 			emit3(goto_, 0); // and backpatch!
 		} else if (isint(return_type) && isint($2.type))
 			emit(ireturn);
@@ -1001,6 +1011,7 @@ expr    : ID   '=' expr {
         | expr OR  expr { emit(ior); emit3(ifne, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
         | expr AN  expr { emit3(ifeq, 10); emit3(ifeq, 11); emit(iconst_1); emit3(goto_, 6); emit(pop); emit(iconst_0); }
 
+
 	/* bitwise operations */
         | expr '|' expr { emit(ior); }
         | expr '^' expr { emit(ixor); }
@@ -1019,11 +1030,160 @@ expr    : ID   '=' expr {
 	/* Type-checking to be implemented soon */
         | expr LS  expr { emit(ishl); }
         | expr RS  expr { emit(ishr); }
-        | expr '+' expr { emit(iadd); }
-        | expr '-' expr { emit(isub); }
-        | expr '*' expr { emit(imul); }
-        | expr '/' expr { emit(idiv); }
-        | expr '%' expr { emit(irem); }
+        | expr '+' expr 
+
+	{
+	// if operand 1 is an int, resulting expression should be int
+	if (isint($1.type)) { 
+
+		// If Expr is a float, convert to int
+		if (isfloat($3.type))
+			emit(f2i);
+			
+		// Perform int addition
+		//emit(swap);
+		emit(iadd);
+
+	// If ID is a float
+	} else if (isfloat($1.type)) { 
+
+		// If expr is an int, convert to float
+		if (isint($3.type))
+			emit(i2f);
+
+		//emit(swap);
+		emit(fadd);
+
+
+	// If ID is a string, reject it
+	} else {
+		error("Type error");
+	$$.type = $1.type;
+	}
+	}
+        | expr '-' expr 
+	{
+	// if operand 1 is an int, resulting expression should be int
+	if (isint($1.type)) { 
+
+		// If Expr is a float, convert to int
+		if (isfloat($3.type))
+			emit(f2i);
+			
+		// Perform int addition
+		emit(swap);
+		emit(isub);
+
+	// If ID is a float
+	} else if (isfloat($1.type)) { 
+
+		// If expr is an int, convert to float
+		if (isint($3.type))
+			emit(i2f);
+
+		emit(swap);
+		emit(fsub);
+
+
+	// If ID is a string, reject it
+	} else {
+		error("Type error");
+	$$.type = $1.type;
+	}
+
+	}
+        | expr '*' expr 
+	{ 
+	// if operand 1 is an int, resulting expression should be int
+	if (isint($1.type)) { 
+
+		// If Expr is a float, convert to int
+		if (isfloat($3.type))
+			emit(f2i);
+			
+		// Perform int addition
+		//emit(swap);
+		emit(imul);
+
+	// If ID is a float
+	} else if (isfloat($1.type)) { 
+
+		// If expr is an int, convert to float
+		if (isint($3.type))
+			emit(i2f);
+
+		//emit(swap);
+		emit(fmul);
+
+
+	// If ID is a string, reject it
+	} else {
+		error("Type error");
+	$$.type = $1.type;
+	}
+
+	}
+        | expr '/' expr 
+	{
+ 	// if operand 1 is an int, resulting expression should be int
+	if (isint($1.type)) { 
+
+		// If Expr is a float, convert to int
+		if (isfloat($3.type))
+			emit(f2i);
+			
+		// Perform int addition
+		emit(swap);
+		emit(idiv);
+
+	// If ID is a float
+	} else if (isfloat($1.type)) { 
+
+		// If expr is an int, convert to float
+		if (isint($3.type))
+			emit(i2f);
+
+		emit(swap);
+		emit(fdiv);
+
+
+	// If ID is a string, reject it
+	} else {
+		error("Type error");
+	$$.type = $1.type;
+	}
+
+	}
+        | expr '%' expr 
+	{
+	// if operand 1 is an int, resulting expression should be int
+	if (isint($1.type)) { 
+
+		// If Expr is a float, convert to int
+		if (isfloat($3.type))
+			emit(f2i);
+			
+		// Perform int addition
+		emit(swap);
+		emit(irem);
+
+	// If ID is a float
+	} else if (isfloat($1.type)) { 
+
+		// If expr is an int, convert to float
+		if (isint($3.type))
+			emit(i2f);
+
+		emit(swap);
+		emit(frem);
+
+
+	// If ID is a string, reject it
+	} else {
+		error("Type error: expr '+' expr");
+	$$.type = $1.type;
+	}
+	}
 
 	/* If true, emit false. If false, emit true. ifeq flows forward if value is 1, jumps if 0. */
         | '!' expr      { emit3(ifeq, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
@@ -1040,10 +1200,33 @@ expr    : ID   '=' expr {
 			  else
 			  	error("invalid use of $# in function");
 			}
-	| PP ID { emit32(iinc, $2->localvar, 1); emit2(iload, $2->localvar); }
-	| NN ID { emit32(iinc, $2->localvar, -1); emit2(iload, $2->localvar); }
-	| ID PP { emit2(iload, $1->localvar); emit32(iinc, $1->localvar, 1); }
-	| ID NN { emit2(iload, $1->localvar); emit32(iinc, $1->localvar, -1); }        
+	| PP ID {
+   	 int place = getplace(top_tblptr, $2);
+  	  emit32(iinc, place, 1);
+  	  emit2(iload, place);
+	  $$.type = mkint();	  
+	}
+
+	| NN ID {
+	    int place = getplace(top_tblptr, $2);
+ 	   emit32(iinc, place, -1);
+ 	   emit2(iload, place);
+	  $$.type = mkint();	  
+	}
+
+	| ID PP {
+ 	   int place = getplace(top_tblptr, $1);
+ 	   emit2(iload, place);
+  	  emit32(iinc, place, 1);
+  	  $$.type = mkint();	  
+	}
+
+	| ID NN {
+   	 int place = getplace(top_tblptr, $1);
+  	  emit2(iload, place);
+  	  emit32(iinc, place, -1);
+  	  $$.type = mkint();
+	}        
 	| ID 
 	{
 		int place = getplace(top_tblptr, $1);
@@ -1063,12 +1246,27 @@ expr    : ID   '=' expr {
 		$$.type = gettype(top_tblptr, $1);
 
 	}
-        | INT8          { emit2(bipush, $1); }
-        | INT16         { emit3(sipush, $1); }
-        | INT32         { emit2(ldc, constant_pool_add_Integer(&cf, $1)); }
-	| FLT		{ emit2(ldc, constant_pool_add_Float(&cf, $1)); }
-	| STR		{ emit2(ldc, constant_pool_add_String(&cf, 
-				constant_pool_add_Utf8(&cf, $1))); }
+        | INT8          { 
+		emit2(bipush, $1); 
+		$$.type = mkint();
+	}
+        | INT16         { 
+		emit3(sipush, $1); 
+		$$.type = mkint();
+	}
+        | INT32         { 
+		emit2(ldc, constant_pool_add_Integer(&cf, $1)); 
+		$$.type = mkint();
+	}
+	| FLT		{ 
+		emit2(ldc, constant_pool_add_Float(&cf, $1)); 
+		$$.type = mkfloat();
+	}
+	| STR		{ 
+		emit2(ldc, constant_pool_add_String(&cf, 
+				constant_pool_add_Utf8(&cf, $1))); 
+		$$.type = mkstr();
+	}
 	| ID '(' exprs ')'
 			{ // Emits code to implement function call
 			   emit3(invokestatic, constant_pool_add_Methodref(

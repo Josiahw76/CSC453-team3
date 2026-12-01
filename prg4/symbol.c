@@ -1,8 +1,4 @@
-/* TODO: TO BE COMPLETED */
-
 #include "global.h"
-
-/* TODO: define a symbol table/array, reuse project Pr1 */
 
 // Adapted from prg1 by Josiah
 
