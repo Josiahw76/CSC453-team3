@@ -3,4 +3,10 @@
 *.cpp~
 *.cpp~
 *.h~
+
 .DS_Store
+
+prg4/Code.class
+prg4/mycc.c
+prg4/mycc.h
+prg4/mycc
