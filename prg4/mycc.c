@@ -97,8 +97,10 @@ static int offsp = -1;
 /* flag to indicate we are compiling main's body (to differentiate 'return') */
 static int is_in_main = 0;
 
+static Type return_type;
 
-#line 102 "mycc.c"
+
+#line 104 "mycc.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -194,24 +196,25 @@ enum yysymbol_kind_t
   YYSYMBOL_Mprog = 65,                     /* Mprog  */
   YYSYMBOL_exts = 66,                      /* exts  */
   YYSYMBOL_func = 67,                      /* func  */
-  YYSYMBOL_Mmain = 68,                     /* Mmain  */
-  YYSYMBOL_Margs = 69,                     /* Margs  */
-  YYSYMBOL_block = 70,                     /* block  */
-  YYSYMBOL_decls = 71,                     /* decls  */
-  YYSYMBOL_decl = 72,                      /* decl  */
-  YYSYMBOL_type = 73,                      /* type  */
-  YYSYMBOL_args = 74,                      /* args  */
-  YYSYMBOL_list = 75,                      /* list  */
-  YYSYMBOL_stmts = 76,                     /* stmts  */
-  YYSYMBOL_stmt = 77,                      /* stmt  */
-  YYSYMBOL_exprs = 78,                     /* exprs  */
-  YYSYMBOL_expr = 79,                      /* expr  */
-  YYSYMBOL_80_1 = 80,                      /* $@1  */
-  YYSYMBOL_K = 81,                         /* K  */
-  YYSYMBOL_L = 82,                         /* L  */
-  YYSYMBOL_M = 83,                         /* M  */
-  YYSYMBOL_N = 84,                         /* N  */
-  YYSYMBOL_P = 85                          /* P  */
+  YYSYMBOL_ftype = 68,                     /* ftype  */
+  YYSYMBOL_Mmain = 69,                     /* Mmain  */
+  YYSYMBOL_Margs = 70,                     /* Margs  */
+  YYSYMBOL_block = 71,                     /* block  */
+  YYSYMBOL_decls = 72,                     /* decls  */
+  YYSYMBOL_decl = 73,                      /* decl  */
+  YYSYMBOL_type = 74,                      /* type  */
+  YYSYMBOL_args = 75,                      /* args  */
+  YYSYMBOL_list = 76,                      /* list  */
+  YYSYMBOL_stmts = 77,                     /* stmts  */
+  YYSYMBOL_stmt = 78,                      /* stmt  */
+  YYSYMBOL_79_1 = 79,                      /* $@1  */
+  YYSYMBOL_80_2 = 80,                      /* $@2  */
+  YYSYMBOL_exprs = 81,                     /* exprs  */
+  YYSYMBOL_expr = 82,                      /* expr  */
+  YYSYMBOL_83_3 = 83,                      /* $@3  */
+  YYSYMBOL_L = 84,                         /* L  */
+  YYSYMBOL_M = 85,                         /* M  */
+  YYSYMBOL_N = 86                          /* N  */
 };
 typedef enum yysymbol_kind_t yysymbol_kind_t;
 
@@ -539,16 +542,16 @@ union yyalloc
 /* YYFINAL -- State number of the termination state.  */
 #define YYFINAL  3
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   498
+#define YYLAST   497
 
 /* YYNTOKENS -- Number of terminals.  */
 #define YYNTOKENS  63
 /* YYNNTS -- Number of nonterminals.  */
-#define YYNNTS  23
+#define YYNNTS  24
 /* YYNRULES -- Number of rules.  */
-#define YYNRULES  89
+#define YYNRULES  90
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  187
+#define YYNSTATES  188
 
 /* YYMAXUTOK -- Last valid token kind.  */
 #define YYMAXUTOK   296
@@ -601,15 +604,16 @@ static const yytype_int8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int16 yyrline[] =
 {
-       0,    88,    88,    94,    99,   100,   101,   104,   144,   181,
-     219,   231,   234,   235,   238,   241,   242,   243,   244,   247,
-     254,   264,   288,   316,   317,   321,   322,   323,   325,   327,
-     329,   331,   333,   339,   342,   343,   346,   347,   351,   382,
-     438,   489,   544,   598,   655,   710,   765,   820,   875,   933,
-     934,   937,   938,   939,   944,   945,   946,   947,   948,   949,
-     952,   953,   954,   955,   956,   957,   958,   961,   962,   962,
-     963,   964,   965,   966,   975,   976,   977,   978,   979,   996,
-     997,   998,   999,  1000,  1002,  1011,  1014,  1017,  1022,  1027
+       0,    92,    92,    98,   103,   104,   105,   108,   150,   183,
+     189,   227,   239,   242,   243,   246,   249,   250,   251,   252,
+     255,   262,   272,   296,   324,   325,   329,   330,   331,   335,
+     339,   343,   346,   346,   346,   351,   366,   369,   370,   373,
+     374,   378,   410,   466,   517,   572,   626,   683,   738,   793,
+     848,   903,   961,   962,   965,   966,   967,   972,   973,   974,
+     975,   976,   977,   980,   981,   982,   983,   984,   985,   986,
+     989,   990,   990,   991,   992,   993,   994,  1003,  1004,  1005,
+    1006,  1007,  1024,  1025,  1026,  1027,  1028,  1030,  1042,  1045,
+    1050
 };
 #endif
 
@@ -632,8 +636,9 @@ static const char *const yytname[] =
   "'&'", "EQ", "NE", "LE", "'<'", "GE", "'>'", "LS", "RS", "'+'", "'-'",
   "'*'", "'/'", "'%'", "'!'", "'~'", "PP", "NN", "'.'", "AR", "'('", "')'",
   "'{'", "'}'", "';'", "','", "'$'", "$accept", "prog", "Mprog", "exts",
-  "func", "Mmain", "Margs", "block", "decls", "decl", "type", "args",
-  "list", "stmts", "stmt", "exprs", "expr", "$@1", "K", "L", "M", "N", "P", YY_NULLPTR
+  "func", "ftype", "Mmain", "Margs", "block", "decls", "decl", "type",
+  "args", "list", "stmts", "stmt", "$@1", "$@2", "exprs", "expr", "$@3",
+  "L", "M", "N", YY_NULLPTR
 };
 
 static const char *
@@ -643,7 +648,7 @@ yysymbol_name (yysymbol_kind_t yysymbol)
 }
 #endif
 
-#define YYPACT_NINF (-154)
+#define YYPACT_NINF (-98)
 
 #define yypact_value_is_default(Yyn) \
   ((Yyn) == YYPACT_NINF)
@@ -657,25 +662,25 @@ yysymbol_name (yysymbol_kind_t yysymbol)
    STATE-NUM.  */
 static const yytype_int16 yypact[] =
 {
-    -154,    29,  -154,  -154,    -3,  -154,  -154,  -154,   -25,  -154,
-    -154,  -154,    61,   -49,     8,    18,  -154,    82,  -154,  -154,
-    -154,    28,    62,  -154,  -154,    88,   -29,    62,  -154,    28,
-      62,  -154,    90,   114,  -154,    91,  -154,    36,    14,  -154,
-    -154,  -154,  -154,  -154,    37,  -154,    42,    45,   210,    47,
-     210,   210,   210,   210,    99,   101,   210,  -154,  -154,  -154,
-     102,  -154,   187,  -154,  -154,   210,   210,   210,   210,   210,
-     210,   210,   210,   210,   210,   210,  -154,  -154,   210,  -154,
-     192,   210,   210,   241,  -154,  -154,  -154,  -154,   374,  -154,
-    -154,   270,   132,  -154,   210,   210,   210,   210,   210,   210,
-     210,   210,   210,   210,   210,   210,   210,   210,   210,   210,
-     210,   210,  -154,   374,   374,   374,   374,   374,   374,   374,
-     374,   374,   374,   374,    22,   374,    87,   374,   296,  -154,
-     210,  -154,  -154,  -154,   391,   407,   422,   436,   449,   248,
-     248,   248,   248,   248,   248,   108,   108,    41,    41,  -154,
-    -154,  -154,  -154,   210,    52,    49,  -154,   322,   374,   210,
-    -154,   192,  -154,   348,   210,   100,   192,  -154,   374,  -154,
-    -154,    53,  -154,   192,  -154,  -154,    54,  -154,  -154,   210,
-     374,  -154,    67,  -154,   192,  -154,  -154
+     -98,    11,   -98,   -98,    -4,   -98,   -98,   -98,   -28,   -98,
+     -98,   -98,   -98,    27,    18,    15,    54,    12,   -98,    81,
+     -98,    83,   -47,   -98,   -98,    30,   -98,    30,    54,   -98,
+     -98,   -98,    92,    54,   -98,   -98,    95,   113,   -98,    39,
+      13,   -98,   -98,   -98,   -98,   -98,    41,   -98,    46,    55,
+     209,    56,   209,   209,   209,   209,   100,   110,   209,   -98,
+     -98,   -98,   119,   -98,   186,   -98,   209,   209,   209,   209,
+     209,   209,   209,   209,   209,   209,   209,   -98,   -98,   209,
+     -98,   191,   209,   209,   240,   -98,   -98,   -98,   -98,   373,
+     -98,   -98,   269,   131,   -98,   209,   209,   209,   209,   209,
+     209,   209,   209,   209,   209,   209,   209,   209,   209,   209,
+     209,   209,   209,   -98,   373,   373,   373,   373,   373,   373,
+     373,   373,   373,   373,   373,   -30,   373,   105,   373,   295,
+     -98,   209,   -98,   -98,   -98,   390,   406,   421,   435,   448,
+     247,   247,   247,   247,   247,   247,    45,    45,    60,    60,
+     -98,   -98,   -98,   -98,   209,    70,    69,   -98,   321,   373,
+     209,   -98,   191,   -98,   347,   209,   129,   191,    84,   373,
+     -98,   -98,   -98,   -98,   -98,   -98,    87,   191,   -98,   -98,
+     209,   373,   -98,    86,   -98,   191,   -98,   -98
 };
 
 /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -683,41 +688,41 @@ static const yytype_int16 yypact[] =
    means the default is an error.  */
 static const yytype_int8 yydefact[] =
 {
-       3,     0,     6,     1,     2,    18,    17,    16,     0,    15,
-       4,     5,     0,     0,     0,    22,    14,     0,     9,    10,
-      21,     0,     0,    13,     7,     0,     0,    24,    20,     0,
-       0,    12,     0,     0,     8,     0,    22,     0,    78,    79,
-      80,    81,    82,    83,     0,    86,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,    24,    11,    25,
-       0,    23,     0,    19,    35,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,    76,    77,     0,    33,
-       0,     0,     0,     0,    86,    70,    71,    67,    68,    74,
-      75,     0,     0,    73,     0,     0,     0,     0,     0,     0,
+       3,     0,     6,     1,     2,    19,    18,    17,     0,    16,
+       4,    11,     5,     0,     0,     0,     0,    23,    15,     0,
+      10,     0,     0,     9,    22,     0,    21,     0,     0,    14,
+       7,     8,     0,    25,    20,    13,     0,     0,    23,     0,
+      81,    82,    83,    84,    85,    86,     0,    88,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,    25,
+      12,    26,     0,    24,     0,    38,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,    79,    80,     0,
+      36,     0,     0,     0,     0,    88,    73,    74,    70,    71,
+      77,    78,     0,     0,    76,     0,     0,     0,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,    26,    38,    39,    48,    40,    46,    47,    41,
-      42,    43,    44,    45,     0,    37,     0,    89,     0,    32,
-       0,    69,    72,    34,    49,    50,    51,    52,    53,    54,
-      55,    58,    56,    59,    57,    60,    61,    62,    63,    64,
-      65,    66,    84,     0,     0,     0,    87,     0,    36,     0,
-      86,     0,    87,     0,     0,    27,     0,    85,    87,    88,
-      88,     0,    88,     0,    29,    30,     0,    28,    86,     0,
-      89,    88,     0,    86,     0,    88,    31
+       0,     0,     0,    27,    41,    42,    51,    43,    49,    50,
+      44,    45,    46,    47,    48,     0,    40,     0,    32,     0,
+      35,     0,    72,    75,    37,    52,    53,    54,    55,    56,
+      57,    58,    61,    59,    62,    60,    63,    64,    65,    66,
+      67,    68,    69,    87,     0,     0,     0,    89,     0,    39,
+       0,    88,     0,    89,     0,     0,    28,     0,     0,    89,
+      90,    90,    31,    90,    88,    30,     0,     0,    88,    29,
+       0,    33,    90,     0,    88,     0,    90,    34
 };
 
 /* YYPGOTO[NTERM-NUM].  */
-static const yytype_int16 yypgoto[] =
+static const yytype_int8 yypgoto[] =
 {
-    -154,  -154,  -154,  -154,  -154,  -154,  -154,    97,  -154,   103,
-      46,  -154,  -154,    70,   -74,  -154,   -48,  -154,  -154,   -83,
-    -153,  -101,   -38
+     -98,   -98,   -98,   -98,   -98,   -98,   -98,   -98,   121,   -98,
+     117,    47,   -98,   -98,    93,   -80,   -98,   -98,   -98,   -50,
+     -98,   -78,   -92,   -97
 };
 
 /* YYDEFGOTO[NTERM-NUM].  */
 static const yytype_uint8 yydefgoto[] =
 {
-       0,     1,     2,     4,    10,    21,    22,    24,    27,    11,
-      12,    26,    13,    33,    61,   124,    62,   131,   171,    80,
-     161,   173,   155
+       0,     1,     2,     4,    10,    11,    25,    16,    30,    33,
+      12,    13,    22,    14,    37,    63,   156,   182,   125,    64,
+     132,    81,   162,   174
 };
 
 /* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
@@ -725,110 +730,110 @@ static const yytype_uint8 yydefgoto[] =
    number is the opposite.  If YYTABLE_NINF, syntax error.  */
 static const yytype_uint8 yytable[] =
 {
-      83,   130,    85,    86,    87,    88,   126,     5,    91,   166,
-       6,    16,    17,     7,     8,   172,     9,   113,   114,   115,
-     116,   117,   118,   119,   120,   121,   122,   123,    29,     3,
-     125,    14,    30,   127,   128,    65,    66,    67,    68,    69,
-      70,    71,    72,    73,    74,    75,   134,   135,   136,   137,
-     138,   139,   140,   141,   142,   143,   144,   145,   146,   147,
-     148,   149,   150,   151,    15,    18,    76,    77,    25,   174,
-      78,   176,     5,    32,    19,     6,    35,   164,     7,   152,
-     182,     9,   157,   153,   186,    20,    23,   165,   109,   110,
-     111,    28,   170,    36,    63,   179,    64,    79,    81,   177,
-     184,    82,    89,    84,    90,   158,    93,   154,   159,   160,
-     185,   163,   169,   175,   178,    37,   168,    38,    39,    40,
-      41,    42,    43,    44,   183,    45,    34,    92,    46,    47,
-      31,   180,    48,    37,    49,    38,    39,    40,    41,    42,
-      43,    44,   181,    45,     0,     0,    46,    47,     0,     0,
-      48,     0,    49,   107,   108,   109,   110,   111,     0,    50,
-      51,     0,     0,     0,    52,    53,    54,    55,     0,     0,
-      56,     0,    57,    58,    59,     0,    60,    50,    51,     0,
-       0,     0,    52,    53,    54,    55,     0,     0,    56,     0,
-      57,   133,    59,    37,    60,    38,    39,    40,    41,    42,
-      43,    44,     0,    45,     0,     0,    46,    47,     0,     0,
-      48,     0,    49,    38,    39,    40,    41,    42,    43,    94,
-      95,    96,    97,    98,    99,   100,   101,   102,   103,   104,
-     105,   106,   107,   108,   109,   110,   111,    50,    51,     0,
-       0,     0,    52,    53,    54,    55,     0,   112,    56,     0,
-      57,     0,    59,     0,    60,    50,    51,     0,     0,     0,
-      52,    53,    54,    55,     0,     0,    56,     0,     0,     0,
-       0,     0,    60,    94,    95,    96,    97,    98,    99,   100,
-     101,   102,   103,   104,   105,   106,   107,   108,   109,   110,
-     111,   105,   106,   107,   108,   109,   110,   111,     0,     0,
-       0,   129,    94,    95,    96,    97,    98,    99,   100,   101,
-     102,   103,   104,   105,   106,   107,   108,   109,   110,   111,
-       0,     0,     0,     0,     0,     0,     0,   132,    94,    95,
-      96,    97,    98,    99,   100,   101,   102,   103,   104,   105,
-     106,   107,   108,   109,   110,   111,     0,     0,     0,     0,
-       0,     0,     0,   156,    94,    95,    96,    97,    98,    99,
-     100,   101,   102,   103,   104,   105,   106,   107,   108,   109,
-     110,   111,     0,     0,     0,     0,     0,     0,     0,   162,
-      94,    95,    96,    97,    98,    99,   100,   101,   102,   103,
-     104,   105,   106,   107,   108,   109,   110,   111,     0,     0,
-       0,     0,     0,     0,     0,   167,    94,    95,    96,    97,
+      84,   127,    86,    87,    88,    89,     5,   131,    92,     6,
+      27,     3,     7,     8,    28,     9,   114,   115,   116,   117,
+     118,   119,   120,   121,   122,   123,   124,   153,    15,   126,
+      17,   154,   128,   129,    66,    67,    68,    69,    70,    71,
+      72,    73,    74,    75,    76,   135,   136,   137,   138,   139,
+     140,   141,   142,   143,   144,   145,   146,   147,   148,   149,
+     150,   151,   152,    21,     5,    77,    78,     6,    23,    79,
+       7,   167,    20,     9,   175,    32,   176,   173,    18,    19,
+      36,   158,   166,   165,    24,   183,    26,   171,    29,   187,
+     108,   109,   110,   111,   112,    34,   177,   179,    38,    65,
+     180,    80,    82,    90,   159,   186,   185,   110,   111,   112,
+     164,    83,    85,    91,    39,   169,    40,    41,    42,    43,
+      44,    45,    46,    94,    47,   155,   160,    48,    49,   161,
+     181,    50,    39,    51,    40,    41,    42,    43,    44,    45,
+      46,   170,    47,   184,   172,    48,    49,   178,    31,    50,
+      35,    51,    93,     0,     0,     0,     0,     0,    52,    53,
+       0,     0,     0,    54,    55,    56,    57,     0,     0,    58,
+       0,    59,    60,    61,     0,    62,    52,    53,     0,     0,
+       0,    54,    55,    56,    57,     0,     0,    58,     0,    59,
+     134,    61,    39,    62,    40,    41,    42,    43,    44,    45,
+      46,     0,    47,     0,     0,    48,    49,     0,     0,    50,
+       0,    51,    40,    41,    42,    43,    44,    45,    95,    96,
+      97,    98,    99,   100,   101,   102,   103,   104,   105,   106,
+     107,   108,   109,   110,   111,   112,    52,    53,     0,     0,
+       0,    54,    55,    56,    57,     0,   113,    58,     0,    59,
+       0,    61,     0,    62,    52,    53,     0,     0,     0,    54,
+      55,    56,    57,     0,     0,    58,     0,     0,     0,     0,
+       0,    62,    95,    96,    97,    98,    99,   100,   101,   102,
+     103,   104,   105,   106,   107,   108,   109,   110,   111,   112,
+     106,   107,   108,   109,   110,   111,   112,     0,     0,     0,
+     130,    95,    96,    97,    98,    99,   100,   101,   102,   103,
+     104,   105,   106,   107,   108,   109,   110,   111,   112,     0,
+       0,     0,     0,     0,     0,     0,   133,    95,    96,    97,
       98,    99,   100,   101,   102,   103,   104,   105,   106,   107,
-     108,   109,   110,   111,    95,    96,    97,    98,    99,   100,
-     101,   102,   103,   104,   105,   106,   107,   108,   109,   110,
-     111,    96,    97,    98,    99,   100,   101,   102,   103,   104,
-     105,   106,   107,   108,   109,   110,   111,    97,    98,    99,
+     108,   109,   110,   111,   112,     0,     0,     0,     0,     0,
+       0,     0,   157,    95,    96,    97,    98,    99,   100,   101,
+     102,   103,   104,   105,   106,   107,   108,   109,   110,   111,
+     112,     0,     0,     0,     0,     0,     0,     0,   163,    95,
+      96,    97,    98,    99,   100,   101,   102,   103,   104,   105,
+     106,   107,   108,   109,   110,   111,   112,     0,     0,     0,
+       0,     0,     0,     0,   168,    95,    96,    97,    98,    99,
      100,   101,   102,   103,   104,   105,   106,   107,   108,   109,
-     110,   111,    98,    99,   100,   101,   102,   103,   104,   105,
-     106,   107,   108,   109,   110,   111,    99,   100,   101,   102,
-     103,   104,   105,   106,   107,   108,   109,   110,   111
+     110,   111,   112,    96,    97,    98,    99,   100,   101,   102,
+     103,   104,   105,   106,   107,   108,   109,   110,   111,   112,
+      97,    98,    99,   100,   101,   102,   103,   104,   105,   106,
+     107,   108,   109,   110,   111,   112,    98,    99,   100,   101,
+     102,   103,   104,   105,   106,   107,   108,   109,   110,   111,
+     112,    99,   100,   101,   102,   103,   104,   105,   106,   107,
+     108,   109,   110,   111,   112,   100,   101,   102,   103,   104,
+     105,   106,   107,   108,   109,   110,   111,   112
 };
 
 static const yytype_int16 yycheck[] =
 {
-      48,    84,    50,    51,    52,    53,    80,    10,    56,   162,
-      13,    60,    61,    16,    17,   168,    19,    65,    66,    67,
-      68,    69,    70,    71,    72,    73,    74,    75,    57,     0,
-      78,    56,    61,    81,    82,    21,    22,    23,    24,    25,
-      26,    27,    28,    29,    30,    31,    94,    95,    96,    97,
-      98,    99,   100,   101,   102,   103,   104,   105,   106,   107,
-     108,   109,   110,   111,     3,    57,    52,    53,    22,   170,
-      56,   172,    10,    27,    56,    13,    30,   160,    16,    57,
-     181,    19,   130,    61,   185,     3,    58,   161,    47,    48,
-      49,     3,   166,     3,     3,   178,    60,    60,    56,   173,
-     183,    56,     3,    56,     3,   153,     4,    20,    56,    60,
-     184,   159,    12,    60,    60,     1,   164,     3,     4,     5,
-       6,     7,     8,     9,    57,    11,    29,    57,    14,    15,
-      27,   179,    18,     1,    20,     3,     4,     5,     6,     7,
-       8,     9,   180,    11,    -1,    -1,    14,    15,    -1,    -1,
-      18,    -1,    20,    45,    46,    47,    48,    49,    -1,    45,
-      46,    -1,    -1,    -1,    50,    51,    52,    53,    -1,    -1,
-      56,    -1,    58,    59,    60,    -1,    62,    45,    46,    -1,
-      -1,    -1,    50,    51,    52,    53,    -1,    -1,    56,    -1,
-      58,    59,    60,     1,    62,     3,     4,     5,     6,     7,
-       8,     9,    -1,    11,    -1,    -1,    14,    15,    -1,    -1,
-      18,    -1,    20,     3,     4,     5,     6,     7,     8,    32,
-      33,    34,    35,    36,    37,    38,    39,    40,    41,    42,
-      43,    44,    45,    46,    47,    48,    49,    45,    46,    -1,
-      -1,    -1,    50,    51,    52,    53,    -1,    60,    56,    -1,
-      58,    -1,    60,    -1,    62,    45,    46,    -1,    -1,    -1,
-      50,    51,    52,    53,    -1,    -1,    56,    -1,    -1,    -1,
-      -1,    -1,    62,    32,    33,    34,    35,    36,    37,    38,
-      39,    40,    41,    42,    43,    44,    45,    46,    47,    48,
-      49,    43,    44,    45,    46,    47,    48,    49,    -1,    -1,
-      -1,    60,    32,    33,    34,    35,    36,    37,    38,    39,
-      40,    41,    42,    43,    44,    45,    46,    47,    48,    49,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    57,    32,    33,
+      50,    81,    52,    53,    54,    55,    10,    85,    58,    13,
+      57,     0,    16,    17,    61,    19,    66,    67,    68,    69,
+      70,    71,    72,    73,    74,    75,    76,    57,    56,    79,
+       3,    61,    82,    83,    21,    22,    23,    24,    25,    26,
+      27,    28,    29,    30,    31,    95,    96,    97,    98,    99,
+     100,   101,   102,   103,   104,   105,   106,   107,   108,   109,
+     110,   111,   112,    16,    10,    52,    53,    13,    56,    56,
+      16,   163,    57,    19,   171,    28,   173,   169,    60,    61,
+      33,   131,   162,   161,     3,   182,     3,   167,    58,   186,
+      45,    46,    47,    48,    49,     3,   174,   177,     3,    60,
+     178,    60,    56,     3,   154,   185,   184,    47,    48,    49,
+     160,    56,    56,     3,     1,   165,     3,     4,     5,     6,
+       7,     8,     9,     4,    11,    20,    56,    14,    15,    60,
+     180,    18,     1,    20,     3,     4,     5,     6,     7,     8,
+       9,    12,    11,    57,    60,    14,    15,    60,    27,    18,
+      33,    20,    59,    -1,    -1,    -1,    -1,    -1,    45,    46,
+      -1,    -1,    -1,    50,    51,    52,    53,    -1,    -1,    56,
+      -1,    58,    59,    60,    -1,    62,    45,    46,    -1,    -1,
+      -1,    50,    51,    52,    53,    -1,    -1,    56,    -1,    58,
+      59,    60,     1,    62,     3,     4,     5,     6,     7,     8,
+       9,    -1,    11,    -1,    -1,    14,    15,    -1,    -1,    18,
+      -1,    20,     3,     4,     5,     6,     7,     8,    32,    33,
       34,    35,    36,    37,    38,    39,    40,    41,    42,    43,
-      44,    45,    46,    47,    48,    49,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    57,    32,    33,    34,    35,    36,    37,
-      38,    39,    40,    41,    42,    43,    44,    45,    46,    47,
-      48,    49,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    57,
-      32,    33,    34,    35,    36,    37,    38,    39,    40,    41,
-      42,    43,    44,    45,    46,    47,    48,    49,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    57,    32,    33,    34,    35,
-      36,    37,    38,    39,    40,    41,    42,    43,    44,    45,
-      46,    47,    48,    49,    33,    34,    35,    36,    37,    38,
+      44,    45,    46,    47,    48,    49,    45,    46,    -1,    -1,
+      -1,    50,    51,    52,    53,    -1,    60,    56,    -1,    58,
+      -1,    60,    -1,    62,    45,    46,    -1,    -1,    -1,    50,
+      51,    52,    53,    -1,    -1,    56,    -1,    -1,    -1,    -1,
+      -1,    62,    32,    33,    34,    35,    36,    37,    38,    39,
+      40,    41,    42,    43,    44,    45,    46,    47,    48,    49,
+      43,    44,    45,    46,    47,    48,    49,    -1,    -1,    -1,
+      60,    32,    33,    34,    35,    36,    37,    38,    39,    40,
+      41,    42,    43,    44,    45,    46,    47,    48,    49,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    57,    32,    33,    34,
+      35,    36,    37,    38,    39,    40,    41,    42,    43,    44,
+      45,    46,    47,    48,    49,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    57,    32,    33,    34,    35,    36,    37,    38,
       39,    40,    41,    42,    43,    44,    45,    46,    47,    48,
-      49,    34,    35,    36,    37,    38,    39,    40,    41,    42,
-      43,    44,    45,    46,    47,    48,    49,    35,    36,    37,
-      38,    39,    40,    41,    42,    43,    44,    45,    46,    47,
-      48,    49,    36,    37,    38,    39,    40,    41,    42,    43,
-      44,    45,    46,    47,    48,    49,    37,    38,    39,    40,
-      41,    42,    43,    44,    45,    46,    47,    48,    49
+      49,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    57,    32,
+      33,    34,    35,    36,    37,    38,    39,    40,    41,    42,
+      43,    44,    45,    46,    47,    48,    49,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    57,    32,    33,    34,    35,    36,
+      37,    38,    39,    40,    41,    42,    43,    44,    45,    46,
+      47,    48,    49,    33,    34,    35,    36,    37,    38,    39,
+      40,    41,    42,    43,    44,    45,    46,    47,    48,    49,
+      34,    35,    36,    37,    38,    39,    40,    41,    42,    43,
+      44,    45,    46,    47,    48,    49,    35,    36,    37,    38,
+      39,    40,    41,    42,    43,    44,    45,    46,    47,    48,
+      49,    36,    37,    38,    39,    40,    41,    42,    43,    44,
+      45,    46,    47,    48,    49,    37,    38,    39,    40,    41,
+      42,    43,    44,    45,    46,    47,    48,    49
 };
 
 /* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
@@ -836,52 +841,54 @@ static const yytype_int16 yycheck[] =
 static const yytype_int8 yystos[] =
 {
        0,    64,    65,     0,    66,    10,    13,    16,    17,    19,
-      67,    72,    73,    75,    56,     3,    60,    61,    57,    56,
-       3,    68,    69,    58,    70,    73,    74,    71,     3,    57,
-      61,    72,    73,    76,    70,    73,     3,     1,     3,     4,
-       5,     6,     7,     8,     9,    11,    14,    15,    18,    20,
-      45,    46,    50,    51,    52,    53,    56,    58,    59,    60,
-      62,    77,    79,     3,    60,    21,    22,    23,    24,    25,
-      26,    27,    28,    29,    30,    31,    52,    53,    56,    60,
-      82,    56,    56,    79,    56,    79,    79,    79,    79,     3,
-       3,    79,    76,     4,    32,    33,    34,    35,    36,    37,
-      38,    39,    40,    41,    42,    43,    44,    45,    46,    47,
-      48,    49,    60,    79,    79,    79,    79,    79,    79,    79,
-      79,    79,    79,    79,    78,    79,    77,    79,    79,    60,
-      82,    80,    57,    59,    79,    79,    79,    79,    79,    79,
-      79,    79,    79,    79,    79,    79,    79,    79,    79,    79,
-      79,    79,    57,    61,    20,    85,    57,    79,    79,    56,
-      60,    83,    57,    79,    82,    77,    83,    57,    79,    12,
-      77,    81,    83,    84,    84,    60,    84,    77,    60,    82,
-      79,    85,    84,    57,    82,    77,    84
+      67,    68,    73,    74,    76,    56,    70,     3,    60,    61,
+      57,    74,    75,    56,     3,    69,     3,    57,    61,    58,
+      71,    71,    74,    72,     3,    73,    74,    77,     3,     1,
+       3,     4,     5,     6,     7,     8,     9,    11,    14,    15,
+      18,    20,    45,    46,    50,    51,    52,    53,    56,    58,
+      59,    60,    62,    78,    82,    60,    21,    22,    23,    24,
+      25,    26,    27,    28,    29,    30,    31,    52,    53,    56,
+      60,    84,    56,    56,    82,    56,    82,    82,    82,    82,
+       3,     3,    82,    77,     4,    32,    33,    34,    35,    36,
+      37,    38,    39,    40,    41,    42,    43,    44,    45,    46,
+      47,    48,    49,    60,    82,    82,    82,    82,    82,    82,
+      82,    82,    82,    82,    82,    81,    82,    78,    82,    82,
+      60,    84,    83,    57,    59,    82,    82,    82,    82,    82,
+      82,    82,    82,    82,    82,    82,    82,    82,    82,    82,
+      82,    82,    82,    57,    61,    20,    79,    57,    82,    82,
+      56,    60,    85,    57,    82,    84,    78,    85,    57,    82,
+      12,    78,    60,    85,    86,    86,    86,    84,    60,    78,
+      84,    82,    80,    86,    57,    84,    78,    86
 };
 
 /* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr1[] =
 {
        0,    63,    64,    65,    66,    66,    66,    67,    67,    68,
-      69,    70,    71,    71,    72,    73,    73,    73,    73,    74,
-      74,    75,    75,    76,    76,    77,    77,    77,    77,    77,
-      77,    77,    77,    77,    77,    77,    78,    78,    79,    79,
-      79,    79,    79,    79,    79,    79,    79,    79,    79,    79,
-      79,    79,    79,    79,    79,    79,    79,    79,    79,    79,
-      79,    79,    79,    79,    79,    79,    79,    79,    80,    79,
-      79,    79,    79,    79,    79,    79,    79,    79,    79,    79,
-      79,    79,    79,    79,    79,    81,    82,    83,    84,    85
+      69,    70,    71,    72,    72,    73,    74,    74,    74,    74,
+      75,    75,    76,    76,    77,    77,    78,    78,    78,    78,
+      78,    78,    79,    80,    78,    78,    78,    78,    78,    81,
+      81,    82,    82,    82,    82,    82,    82,    82,    82,    82,
+      82,    82,    82,    82,    82,    82,    82,    82,    82,    82,
+      82,    82,    82,    82,    82,    82,    82,    82,    82,    82,
+      82,    83,    82,    82,    82,    82,    82,    82,    82,    82,
+      82,    82,    82,    82,    82,    82,    82,    82,    84,    85,
+      86
 };
 
 /* YYR2[RULE-NUM] -- Number of symbols on the right-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr2[] =
 {
-       0,     2,     2,     0,     2,     2,     0,     5,     7,     0,
-       0,     4,     2,     0,     2,     1,     1,     1,     1,     4,
-       2,     3,     2,     2,     0,     1,     2,     6,     9,     8,
-       9,    18,     3,     2,     3,     2,     3,     1,     3,     3,
+       0,     2,     2,     0,     2,     2,     0,     5,     5,     3,
+       0,     0,     4,     2,     0,     2,     1,     1,     1,     1,
+       4,     2,     3,     2,     2,     0,     1,     2,     6,    10,
+       8,     8,     0,     0,    18,     3,     2,     3,     2,     3,
+       1,     3,     3,     3,     3,     3,     3,     3,     3,     3,
        3,     3,     3,     3,     3,     3,     3,     3,     3,     3,
        3,     3,     3,     3,     3,     3,     3,     3,     3,     3,
-       3,     3,     3,     3,     3,     3,     3,     2,     0,     3,
-       2,     2,     3,     2,     2,     2,     2,     2,     1,     1,
-       1,     1,     1,     1,     4,     0,     0,     0,     0,     0
+       2,     0,     3,     2,     2,     3,     2,     2,     2,     2,
+       2,     1,     1,     1,     1,     1,     1,     4,     0,     0,
+       0
 };
 
 
@@ -1345,77 +1352,75 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* prog: Mprog exts  */
-#line 88 "mycc.y"
+#line 92 "mycc.y"
                         { addwidth(top_tblptr, top_offset);
 			  pop_tblptr;
 			  pop_offset;
 			}
-#line 1354 "mycc.c"
+#line 1361 "mycc.c"
     break;
 
   case 3: /* Mprog: %empty  */
-#line 94 "mycc.y"
+#line 98 "mycc.y"
                         { push_tblptr(mktable(NULL));
 			  push_offset(0);
 			}
-#line 1362 "mycc.c"
+#line 1369 "mycc.c"
     break;
 
   case 7: /* func: MAIN '(' ')' Mmain block  */
-#line 105 "mycc.y"
-                        { // need a temporary table pointer
-			  Table *table;
-			  // the type of main is a JVM type descriptor
-			  Type type = mkfun("[Ljava/lang/String;", "V");
-			  // emit the epilogue part of main()
-			  emit3(getstatic, constant_pool_add_Fieldref(&cf, "java/lang/System", "out", "Ljava/io/PrintStream;"));
-			  emit(iload_2);
-			  emit3(invokevirtual, constant_pool_add_Methodref(&cf, "java/io/PrintStream", "println", "(I)V"));
-			  emit(return_);
-			  // method has public access and is static
-			  cf.methods[cf.method_count].access = (enum access_flags)(ACC_PUBLIC | ACC_STATIC);
-			  // method name is "main"
-			  cf.methods[cf.method_count].name = "main";
-			  // method descriptor of "void main(String[] arg)"
-			  cf.methods[cf.method_count].descriptor = type;
-			  // local variables
-			  cf.methods[cf.method_count].max_locals = top_offset;
-			  // max operand stack size of this method
-			  cf.methods[cf.method_count].max_stack = 100;
-			  // length of bytecode is in the emitter's pc variable
-			  cf.methods[cf.method_count].code_length = pc;
-			  // must copy code to make it persistent
-			  cf.methods[cf.method_count].code = copy_code();
-			  if (!cf.methods[cf.method_count].code)
-				error("Out of memory");
-			  // advance to next method to store in method array
-			  cf.method_count++;
-			  if (cf.method_count > MAXFUN)
-			  	error("Max number of functions exceeded");
-			  // add width information to table
-			  addwidth(top_tblptr, top_offset);
-			  // need this table of locals for enterproc
-			  table = top_tblptr;
-			  // exit the local scope by popping
-			  pop_tblptr;
-			  pop_offset;
-			  // enter the function in the global table
-			  enterproc(top_tblptr, (yyvsp[-4].sym), type, table);
-			}
-#line 1406 "mycc.c"
+#line 109 "mycc.y"
+                        { 
+	// need a temporary table pointer
+	Table *table;
+	// the type of main is a JVM type descriptor
+	Type type = mkfun("[Ljava/lang/String;", "V");
+	// emit the epilogue part of main()
+	emit3(getstatic, constant_pool_add_Fieldref(&cf, "java/lang/System", "out", "Lja	va/io/PrintStream;"));
+	emit(iload_2);
+	emit3(invokevirtual, constant_pool_add_Methodref(&cf, "java/io/PrintStream", "pr	intln", "(I)V"));
+	emit(return_);
+	// method has public access and is static
+	cf.methods[cf.method_count].access = ACC_PUBLIC | ACC_STATIC;
+	// method name is "main"
+	cf.methods[cf.method_count].name = "main";
+	// method descriptor of "void main(String[] arg)"
+	cf.methods[cf.method_count].descriptor = type;
+	// local variables
+	cf.methods[cf.method_count].max_locals = top_offset;
+	// max operand stack size of this method
+	cf.methods[cf.method_count].max_stack = 100;
+	// length of bytecode is in the emitter’s pc variable
+	cf.methods[cf.method_count].code_length = pc;
+	// must copy code to make it persistent
+	cf.methods[cf.method_count].code = copy_code();
+	if (!cf.methods[cf.method_count].code)
+	error("Out of memory");
+	// advance to next method to store in method array
+	cf.method_count++;
+	if (cf.method_count > MAXFUN)
+	error("Max number of functions exceeded");
+	// add width information to table
+	addwidth(top_tblptr, top_offset);
+	// need this table of locals for enterproc
+	table = top_tblptr;
+	// exit the local scope by popping
+	pop_tblptr;
+	pop_offset;
+	// enter the function in the global table
+	enterproc(top_tblptr, (yyvsp[-4].sym), type, table);			
+	}
+#line 1414 "mycc.c"
     break;
 
-  case 8: /* func: type ID '(' Margs args ')' block  */
-#line 145 "mycc.y"
-                        { /* TASK 3: TO BE COMPLETED */
+  case 8: /* func: ftype Margs args ')' block  */
+#line 151 "mycc.y"
+        {
+	Type type = mkfun((yyvsp[-2].typ), return_type);		
 
-			// in args: "args | type ID {$$ = $1}"
-			// $5 directly passes in the type
-			mkfun((yyvsp[-2].typ), (yyvsp[-6].typ));		
-
-		cf.methods[cf.method_count].access = ACC_PUBLIC | ACC_STATIC;
-		cf.methods[cf.method_count].name = (yyvsp[-5].sym);
-		cf.methods[cf.method_count].descriptor = (yyvsp[-6].typ);
+	cf.methods[cf.method_count].access = ACC_PUBLIC | ACC_STATIC;
+	cf.methods[cf.method_count].name = (yyvsp[-4].sym)->lexptr;
+	cf.methods[cf.method_count].descriptor = return_type;
 	cf.methods[cf.method_count].code_length = pc; // the code size
 	cf.methods[cf.method_count].code = copy_code();
 	if (!cf.methods[cf.method_count].code)
@@ -1426,67 +1431,74 @@ yyreduce:
 	if (cf.method_count > MAXFUN)
 		error("Max number of functions exceeded");
 
-			// save width information
-			addwidth(top_tblptr, top_offset);
+		// save width information
+		addwidth(top_tblptr, top_offset);
 
-			// save table for enterproc
-			Table *table = top_tblptr;
+		// save table for enterproc
+		Table *table = top_tblptr;
 
-			// exit local scope by popping
-			pop_tblptr;
-			pop_offset;
+		// exit local scope by popping
+		pop_tblptr;
+		pop_offset;
 
-			// enter procedure in global table
-			enterproc(top_tblptr, (yyvsp[-6].typ), (yyvsp[-6].typ), table);
-			
-
-			}
-#line 1445 "mycc.c"
+		// enter procedure in global table
+		enterproc(top_tblptr, (yyvsp[-4].sym), return_type, table);
+	}
+#line 1448 "mycc.c"
     break;
 
-  case 9: /* Mmain: %empty  */
-#line 181 "mycc.y"
-                        { int label1, label2;
-			  Table *table;
-			  // create new table for local scope of main()
-			  table = mktable(top_tblptr);
-			  // push it to create new scope
-			  push_tblptr(table);
-			  // for main(), we must start with offset 3 in the local variables of the frame
-			  push_offset(3);
-			  // init code block to store stmts
-			  init_code();
-			  // emit the prologue part of main()
-			  emit(aload_0);
-			  emit(arraylength);
-			  emit2(newarray, T_INT);
-			  emit(astore_1);
-			  emit(iconst_0);
-			  emit(istore_2);
-			  label1 = pc;
-			  emit(iload_2);
-			  emit(aload_0);
-			  emit(arraylength);
-			  label2 = pc;
-			  emit3(if_icmpge, PAD);
-			  emit(aload_1);
-			  emit(iload_2);
-			  emit(aload_0);
-			  emit(iload_2);
-			  emit(aaload);
-			  emit3(invokestatic, constant_pool_add_Methodref(&cf, "java/lang/Integer", "parseInt", "(Ljava/lang/String;)I"));
-			  emit(iastore);
-			  emit32(iinc, 2, 1);
-			  emit3(goto_, label1 - pc);
-			  backpatch(label2, pc - label2);
-			  // global flag to indicate we're in main()
-			  is_in_main = 1;
-			}
-#line 1486 "mycc.c"
+  case 9: /* ftype: type ID '('  */
+#line 184 "mycc.y"
+        {
+      	return_type = (yyvsp[-2].typ);
+	(yyval.sym) = (yyvsp[-1].sym);
+	}
+#line 1457 "mycc.c"
     break;
 
-  case 10: /* Margs: %empty  */
-#line 219 "mycc.y"
+  case 10: /* Mmain: %empty  */
+#line 189 "mycc.y"
+                        { 
+        int label1, label2;
+	Table *table;
+	// create new table for local scope of main()
+	table = mktable(top_tblptr);
+	// push it to create new scope
+	push_tblptr(table);
+	// for main(), we must start with offset 3 in the local variables of the frame
+	push_offset(3);
+	// init code block to store stmts
+	init_code();
+	// emit the prologue part of main()
+	emit(aload_0);
+	emit(arraylength);
+	emit2(newarray, T_INT);
+	emit(astore_1);
+	emit(iconst_0);
+	emit(istore_2);
+	label1 = pc;
+	emit(iload_2);
+	emit(aload_0);
+	emit(arraylength);
+	label2 = pc;
+	emit3(if_icmpge, PAD);
+	emit(aload_1);
+	emit(iload_2);
+	emit(aload_0);
+	emit(iload_2);
+	emit(aaload);
+	emit3(invokestatic, constant_pool_add_Methodref(&cf, "java/lang/Integer", "parseInt", "(Ljava/lang/String;)I"));
+	emit(iastore);
+	emit32(iinc, 2, 1);
+	emit3(goto_, label1 - pc);
+	backpatch(label2, pc - label2);
+	// global flag to indicate we’re in main()
+	is_in_main = 1;			}
+#line 1498 "mycc.c"
+    break;
+
+  case 11: /* Margs: %empty  */
+#line 227 "mycc.y"
                         { /* TASK 3: TO BE COMPLETED
 			  Josiah: I think this is right? 
 			  assignment says create new table, push on tblptr
@@ -1497,57 +1509,57 @@ yyreduce:
 			  init_code();
 			  is_in_main = 0;
 			}
-#line 1501 "mycc.c"
-    break;
-
-  case 15: /* type: VOID  */
-#line 241 "mycc.y"
-                        { (yyval.typ) = mkvoid(); }
-#line 1507 "mycc.c"
-    break;
-
-  case 16: /* type: INT  */
-#line 242 "mycc.y"
-                        { (yyval.typ) = mkint(); }
 #line 1513 "mycc.c"
     break;
 
-  case 17: /* type: FLOAT  */
-#line 243 "mycc.y"
-                        { (yyval.typ) = mkfloat(); }
+  case 16: /* type: VOID  */
+#line 249 "mycc.y"
+                        { (yyval.typ) = mkvoid(); }
 #line 1519 "mycc.c"
     break;
 
-  case 18: /* type: CHAR  */
-#line 244 "mycc.y"
-                        { (yyval.typ) = mkchar(); }
+  case 17: /* type: INT  */
+#line 250 "mycc.y"
+                        { (yyval.typ) = mkint(); }
 #line 1525 "mycc.c"
     break;
 
-  case 19: /* args: args ',' type ID  */
-#line 248 "mycc.y"
+  case 18: /* type: FLOAT  */
+#line 251 "mycc.y"
+                        { (yyval.typ) = mkfloat(); }
+#line 1531 "mycc.c"
+    break;
+
+  case 19: /* type: CHAR  */
+#line 252 "mycc.y"
+                        { (yyval.typ) = mkchar(); }
+#line 1537 "mycc.c"
+    break;
+
+  case 20: /* args: args ',' type ID  */
+#line 256 "mycc.y"
                         { if ((yyvsp[0].sym) && ischar((yyvsp[-1].typ)))
 				enter(top_tblptr, (yyvsp[0].sym), mkstr(), top_offset++);
 			  else
 				enter(top_tblptr, (yyvsp[0].sym), (yyvsp[-1].typ), top_offset++);
 			  (yyval.typ) = mkpair((yyvsp[-3].typ), (yyvsp[-1].typ));
 			}
-#line 1536 "mycc.c"
+#line 1548 "mycc.c"
     break;
 
-  case 20: /* args: type ID  */
-#line 254 "mycc.y"
+  case 21: /* args: type ID  */
+#line 262 "mycc.y"
                         { if ((yyvsp[0].sym) && ischar((yyvsp[-1].typ)))
 				enter(top_tblptr, (yyvsp[0].sym), mkstr(), top_offset++);
 			  else
 				enter(top_tblptr, (yyvsp[0].sym), (yyvsp[-1].typ), top_offset++);
 			  (yyval.typ) = (yyvsp[-1].typ);
 			}
-#line 1547 "mycc.c"
+#line 1559 "mycc.c"
     break;
 
-  case 21: /* list: list ',' ID  */
-#line 265 "mycc.y"
+  case 22: /* list: list ',' ID  */
+#line 273 "mycc.y"
                         { /* TASK 1 and 4: TO BE COMPLETED */
 			  /* $1 is the type */
 			  /* $3 == 1 means pointer type for ID, e.g. char* so use mkstr() */		
@@ -1569,11 +1581,11 @@ yyreduce:
 			}
 			(yyval.typ) = (yyvsp[-2].typ);
 			}
-#line 1573 "mycc.c"
+#line 1585 "mycc.c"
     break;
 
-  case 22: /* list: type ID  */
-#line 288 "mycc.y"
+  case 23: /* list: type ID  */
+#line 296 "mycc.y"
                         { /* TASK 1 and 4: TO BE COMPLETED */
 			  /* $2 == 1 means pointer type for ID, e.g. char* so use mkstr() */
 			// Global variable declaration
@@ -1596,74 +1608,101 @@ yyreduce:
 			  (yyval.typ) = (yyvsp[-1].typ);
 			}
 			}
-#line 1600 "mycc.c"
-    break;
-
-  case 26: /* stmt: expr ';'  */
-#line 322 "mycc.y"
-                        { emit(pop); }
-#line 1606 "mycc.c"
-    break;
-
-  case 27: /* stmt: IF '(' expr ')' M stmt  */
-#line 324 "mycc.y"
-                        { error("if-then not implemented"); }
 #line 1612 "mycc.c"
     break;
 
-  case 28: /* stmt: IF '(' expr ')' M stmt ELSE N stmt  */
-#line 326 "mycc.y"
-                        { error("if-then-else not implemented"); }
+  case 27: /* stmt: expr ';'  */
+#line 330 "mycc.y"
+                        { emit(pop); /* do not leave a value on the stack */ }
 #line 1618 "mycc.c"
     break;
 
-  case 29: /* stmt: WHILE '(' L expr ')' M stmt N  */
-#line 328 "mycc.y"
-                        { error("while-loop not implemented"); }
+  case 28: /* stmt: IF '(' expr ')' M stmt  */
+#line 332 "mycc.y"
+                        { backpatch((yyvsp[-1].loc), pc - (yyvsp[-1].loc)); }
 #line 1624 "mycc.c"
     break;
 
-  case 30: /* stmt: DO L stmt WHILE '(' expr ')' K ';'  */
-#line 330 "mycc.y"
-                        { error("do-while-loop not implemented"); }
-#line 1630 "mycc.c"
+  case 29: /* stmt: IF '(' expr ')' M stmt ELSE N L stmt  */
+#line 336 "mycc.y"
+                        { backpatch((yyvsp[-5].loc), (yyvsp[-1].loc) - (yyvsp[-5].loc));      
+                          backpatch((yyvsp[-2].loc), pc - (yyvsp[-2].loc));   }
+#line 1631 "mycc.c"
     break;
 
-  case 31: /* stmt: FOR '(' expr P ';' L expr M N ';' L expr P N ')' L stmt N  */
-#line 332 "mycc.y"
-                        { error("for-loop not implemented"); }
-#line 1636 "mycc.c"
+  case 30: /* stmt: WHILE '(' L expr ')' M stmt N  */
+#line 340 "mycc.y"
+                        { backpatch((yyvsp[-2].loc), pc - (yyvsp[-2].loc));    
+                          backpatch((yyvsp[0].loc), (yyvsp[-5].loc) - (yyvsp[0].loc)); }
+#line 1638 "mycc.c"
     break;
 
-  case 32: /* stmt: RETURN expr ';'  */
-#line 334 "mycc.y"
-                        { if (is_in_main)
-			  	emit(istore_2); /* TO BE COMPLETED */
-			  else
-			  	error("return int/float not implemented");
-			}
-#line 1646 "mycc.c"
+  case 31: /* stmt: DO L stmt WHILE '(' expr ')' ';'  */
+#line 344 "mycc.y"
+                        { emit3(ifne, (yyvsp[-6].loc) - pc);  }
+#line 1644 "mycc.c"
     break;
 
-  case 33: /* stmt: BREAK ';'  */
-#line 339 "mycc.y"
+  case 32: /* $@1: %empty  */
+#line 346 "mycc.y"
+                       { emit(pop); }
+#line 1650 "mycc.c"
+    break;
+
+  case 33: /* $@2: %empty  */
+#line 346 "mycc.y"
+                                                                { emit(pop); }
+#line 1656 "mycc.c"
+    break;
+
+  case 34: /* stmt: FOR '(' expr $@1 ';' L expr M N ';' L expr $@2 N ')' L stmt N  */
+#line 347 "mycc.y"
+                        { backpatch((yyvsp[-10].loc),  pc  - (yyvsp[-10].loc));
+                          backpatch((yyvsp[-9].loc),  (yyvsp[-2].loc) - (yyvsp[-9].loc));
+                          backpatch((yyvsp[-4].loc), (yyvsp[-12].loc)  - (yyvsp[-4].loc));
+                          backpatch((yyvsp[0].loc), (yyvsp[-7].loc) - (yyvsp[0].loc));    }
+#line 1665 "mycc.c"
+    break;
+
+  case 35: /* stmt: RETURN expr ';'  */
+#line 352 "mycc.y"
+        { 
+		if (is_in_main) { 
+			emit(istore_2);
+			emit3(goto_, 0); // and backpatch!
+		} else if (isint(return_type) && isint((yyvsp[-1].exp).type))
+			emit(ireturn);
+		else if (isfloat(return_type) && isfloat((yyvsp[-1].exp).type))
+			emit(freturn);
+		else if (isstr(return_type) && isstr((yyvsp[-1].exp).type))
+			emit(areturn);
+		else {
+			error("Type error: RETURN expr ';'");
+		}			
+	}
+#line 1684 "mycc.c"
+    break;
+
+  case 36: /* stmt: BREAK ';'  */
+#line 366 "mycc.y"
                         { /* BREAK is optional to implement (see Pr3) */
 			  error("break not implemented");
 			}
-#line 1654 "mycc.c"
+#line 1692 "mycc.c"
     break;
 
-  case 35: /* stmt: error ';'  */
-#line 343 "mycc.y"
+  case 38: /* stmt: error ';'  */
+#line 370 "mycc.y"
                         { yyerrok; }
-#line 1660 "mycc.c"
+#line 1698 "mycc.c"
     break;
 
-  case 38: /* expr: ID '=' expr  */
-#line 351 "mycc.y"
+  case 41: /* expr: ID '=' expr  */
+#line 378 "mycc.y"
                         {
 	// Taken from the assignment part 5
        	int place = getplace(top_tblptr, (yyvsp[-2].sym));
+	emit(dup);
 	if (isint(gettype(top_tblptr, (yyvsp[-2].sym)))) { 
 		if (isfloat((yyvsp[0].exp).type))
 			emit(f2i);
@@ -1686,14 +1725,14 @@ yyreduce:
 			emit2(astore, place);
 	}
 		else
-			error("Type error");
+			error("Type error: ID = expr");
 	(yyval.exp).type = (yyvsp[0].exp).type;
 	}
-#line 1693 "mycc.c"
+#line 1732 "mycc.c"
     break;
 
-  case 39: /* expr: ID PA expr  */
-#line 382 "mycc.y"
+  case 42: /* expr: ID PA expr  */
+#line 410 "mycc.y"
                         {
 	// Get place of variable
        	int place = getplace(top_tblptr, (yyvsp[-2].sym));
@@ -1749,11 +1788,11 @@ yyreduce:
 	}
 	(yyval.exp).type = (yyvsp[0].exp).type;
 	}
-#line 1753 "mycc.c"
+#line 1792 "mycc.c"
     break;
 
-  case 40: /* expr: ID TA expr  */
-#line 438 "mycc.y"
+  case 43: /* expr: ID TA expr  */
+#line 466 "mycc.y"
                         {
 	// Get place of variable
        	int place = getplace(top_tblptr, (yyvsp[-2].sym));
@@ -1801,15 +1840,15 @@ yyreduce:
 	// If ID is a string, reject it
 	}
 	else
-		error("Type error");
+		error("Type error: ID += expr");
 	(yyval.exp).type = (yyvsp[0].exp).type;
 
 }
-#line 1809 "mycc.c"
+#line 1848 "mycc.c"
     break;
 
-  case 41: /* expr: ID AA expr  */
-#line 489 "mycc.y"
+  case 44: /* expr: ID AA expr  */
+#line 517 "mycc.y"
                         {
 	// Get place of variable
        	int place = getplace(top_tblptr, (yyvsp[-2].sym));
@@ -1865,11 +1904,11 @@ yyreduce:
 	(yyval.exp).type = (yyvsp[0].exp).type;
 
 }
-#line 1869 "mycc.c"
+#line 1908 "mycc.c"
     break;
 
-  case 42: /* expr: ID XA expr  */
-#line 544 "mycc.y"
+  case 45: /* expr: ID XA expr  */
+#line 572 "mycc.y"
                         {
 	// Get place of variable
        	int place = getplace(top_tblptr, (yyvsp[-2].sym));
@@ -1924,11 +1963,11 @@ yyreduce:
 		error("Type error");
 	(yyval.exp).type = (yyvsp[0].exp).type;
 }
-#line 1928 "mycc.c"
+#line 1967 "mycc.c"
     break;
 
-  case 43: /* expr: ID OA expr  */
-#line 598 "mycc.y"
+  case 46: /* expr: ID OA expr  */
+#line 626 "mycc.y"
                         {
 	// Get place of variable
        	int place = getplace(top_tblptr, (yyvsp[-2].sym));
@@ -1984,11 +2023,11 @@ yyreduce:
 	(yyval.exp).type = (yyvsp[0].exp).type;
 
 }
-#line 1988 "mycc.c"
+#line 2027 "mycc.c"
     break;
 
-  case 44: /* expr: ID LA expr  */
-#line 655 "mycc.y"
+  case 47: /* expr: ID LA expr  */
+#line 683 "mycc.y"
                         {
 	// Get place of variable
        	int place = getplace(top_tblptr, (yyvsp[-2].sym));
@@ -2044,11 +2083,11 @@ yyreduce:
 	(yyval.exp).type = (yyvsp[0].exp).type;
 
 }
-#line 2048 "mycc.c"
+#line 2087 "mycc.c"
     break;
 
-  case 45: /* expr: ID RA expr  */
-#line 710 "mycc.y"
+  case 48: /* expr: ID RA expr  */
+#line 738 "mycc.y"
                         {
 	// Get place of variable
        	int place = getplace(top_tblptr, (yyvsp[-2].sym));
@@ -2104,11 +2143,11 @@ yyreduce:
 	(yyval.exp).type = (yyvsp[0].exp).type;
 
 }
-#line 2108 "mycc.c"
+#line 2147 "mycc.c"
     break;
 
-  case 46: /* expr: ID DA expr  */
-#line 765 "mycc.y"
+  case 49: /* expr: ID DA expr  */
+#line 793 "mycc.y"
                         {
 	// Get place of variable
        	int place = getplace(top_tblptr, (yyvsp[-2].sym));
@@ -2164,11 +2203,11 @@ yyreduce:
 	(yyval.exp).type = (yyvsp[0].exp).type;
 
 }
-#line 2168 "mycc.c"
+#line 2207 "mycc.c"
     break;
 
-  case 47: /* expr: ID MA expr  */
-#line 820 "mycc.y"
+  case 50: /* expr: ID MA expr  */
+#line 848 "mycc.y"
                         {
 	// Get place of variable
        	int place = getplace(top_tblptr, (yyvsp[-2].sym));
@@ -2224,11 +2263,11 @@ yyreduce:
 	(yyval.exp).type = (yyvsp[0].exp).type;
 
 }
-#line 2228 "mycc.c"
+#line 2267 "mycc.c"
     break;
 
-  case 48: /* expr: ID NA expr  */
-#line 875 "mycc.y"
+  case 51: /* expr: ID NA expr  */
+#line 903 "mycc.y"
                         {
 	// Get place of variable
        	int place = getplace(top_tblptr, (yyvsp[-2].sym));
@@ -2284,155 +2323,155 @@ yyreduce:
 	(yyval.exp).type = (yyvsp[0].exp).type;
 
 }
-#line 2288 "mycc.c"
+#line 2327 "mycc.c"
     break;
 
-  case 49: /* expr: expr OR expr  */
-#line 933 "mycc.y"
-                        { emit(ior); emit3(ifne, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
-#line 2294 "mycc.c"
-    break;
-
-  case 50: /* expr: expr AN expr  */
-#line 934 "mycc.y"
-                        { emit3(ifeq, 10); emit3(ifeq, 11); emit(iconst_1); emit3(goto_, 6); emit(pop); emit(iconst_0); }
-#line 2300 "mycc.c"
-    break;
-
-  case 51: /* expr: expr '|' expr  */
-#line 937 "mycc.y"
-                        { emit(ior); }
-#line 2306 "mycc.c"
-    break;
-
-  case 52: /* expr: expr '^' expr  */
-#line 938 "mycc.y"
-                        { emit(ixor); }
-#line 2312 "mycc.c"
-    break;
-
-  case 53: /* expr: expr '&' expr  */
-#line 939 "mycc.y"
-                        { emit(iand); }
-#line 2318 "mycc.c"
-    break;
-
-  case 54: /* expr: expr EQ expr  */
-#line 944 "mycc.y"
-                        { emit3(if_icmpeq, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
-#line 2324 "mycc.c"
-    break;
-
-  case 55: /* expr: expr NE expr  */
-#line 945 "mycc.y"
-                        { emit3(if_icmpne, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
-#line 2330 "mycc.c"
-    break;
-
-  case 56: /* expr: expr '<' expr  */
-#line 946 "mycc.y"
-                        { emit3(if_icmplt, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
-#line 2336 "mycc.c"
-    break;
-
-  case 57: /* expr: expr '>' expr  */
-#line 947 "mycc.y"
-                        { emit3(if_icmpgt, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
-#line 2342 "mycc.c"
-    break;
-
-  case 58: /* expr: expr LE expr  */
-#line 948 "mycc.y"
-                        { emit3(if_icmple, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
-#line 2348 "mycc.c"
-    break;
-
-  case 59: /* expr: expr GE expr  */
-#line 949 "mycc.y"
-                        { emit3(if_icmpge, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
-#line 2354 "mycc.c"
-    break;
-
-  case 60: /* expr: expr LS expr  */
-#line 952 "mycc.y"
-                        { emit(ishl); }
-#line 2360 "mycc.c"
-    break;
-
-  case 61: /* expr: expr RS expr  */
-#line 953 "mycc.y"
-                        { emit(ishr); }
-#line 2366 "mycc.c"
-    break;
-
-  case 62: /* expr: expr '+' expr  */
-#line 954 "mycc.y"
-                        { emit(iadd); }
-#line 2372 "mycc.c"
-    break;
-
-  case 63: /* expr: expr '-' expr  */
-#line 955 "mycc.y"
-                        { emit(isub); }
-#line 2378 "mycc.c"
-    break;
-
-  case 64: /* expr: expr '*' expr  */
-#line 956 "mycc.y"
-                        { emit(imul); }
-#line 2384 "mycc.c"
-    break;
-
-  case 65: /* expr: expr '/' expr  */
-#line 957 "mycc.y"
-                        { emit(idiv); }
-#line 2390 "mycc.c"
-    break;
-
-  case 66: /* expr: expr '%' expr  */
-#line 958 "mycc.y"
-                        { emit(irem); }
-#line 2396 "mycc.c"
-    break;
-
-  case 67: /* expr: '!' expr  */
+  case 52: /* expr: expr OR expr  */
 #line 961 "mycc.y"
-                        { emit3(ifeq, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
-#line 2402 "mycc.c"
+                        { emit(ior); emit3(ifne, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+#line 2333 "mycc.c"
     break;
 
-  case 68: /* $@1: %empty  */
+  case 53: /* expr: expr AN expr  */
 #line 962 "mycc.y"
-                        { /* TODO: TO BE COMPLETED */ error("~ operator not implemented"); }
-#line 2408 "mycc.c"
+                        { emit3(ifeq, 10); emit3(ifeq, 11); emit(iconst_1); emit3(goto_, 6); emit(pop); emit(iconst_0); }
+#line 2339 "mycc.c"
     break;
 
-  case 69: /* expr: '~' expr $@1  */
-#line 962 "mycc.y"
-                                                                                                 { /* emit(); */ }
-#line 2414 "mycc.c"
-    break;
-
-  case 70: /* expr: '+' expr  */
-#line 963 "mycc.y"
-                                                                       { /* do nothing */ }
-#line 2420 "mycc.c"
-    break;
-
-  case 71: /* expr: '-' expr  */
-#line 964 "mycc.y"
-                                                                       { emit(ineg); }
-#line 2426 "mycc.c"
-    break;
-
-  case 72: /* expr: '(' expr ')'  */
+  case 54: /* expr: expr '|' expr  */
 #line 965 "mycc.y"
-                       {}
-#line 2432 "mycc.c"
+                        { emit(ior); }
+#line 2345 "mycc.c"
     break;
 
-  case 73: /* expr: '$' INT8  */
+  case 55: /* expr: expr '^' expr  */
 #line 966 "mycc.y"
+                        { emit(ixor); }
+#line 2351 "mycc.c"
+    break;
+
+  case 56: /* expr: expr '&' expr  */
+#line 967 "mycc.y"
+                        { emit(iand); }
+#line 2357 "mycc.c"
+    break;
+
+  case 57: /* expr: expr EQ expr  */
+#line 972 "mycc.y"
+                        { emit3(if_icmpeq, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+#line 2363 "mycc.c"
+    break;
+
+  case 58: /* expr: expr NE expr  */
+#line 973 "mycc.y"
+                        { emit3(if_icmpne, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+#line 2369 "mycc.c"
+    break;
+
+  case 59: /* expr: expr '<' expr  */
+#line 974 "mycc.y"
+                        { emit3(if_icmplt, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+#line 2375 "mycc.c"
+    break;
+
+  case 60: /* expr: expr '>' expr  */
+#line 975 "mycc.y"
+                        { emit3(if_icmpgt, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+#line 2381 "mycc.c"
+    break;
+
+  case 61: /* expr: expr LE expr  */
+#line 976 "mycc.y"
+                        { emit3(if_icmple, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+#line 2387 "mycc.c"
+    break;
+
+  case 62: /* expr: expr GE expr  */
+#line 977 "mycc.y"
+                        { emit3(if_icmpge, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+#line 2393 "mycc.c"
+    break;
+
+  case 63: /* expr: expr LS expr  */
+#line 980 "mycc.y"
+                        { emit(ishl); }
+#line 2399 "mycc.c"
+    break;
+
+  case 64: /* expr: expr RS expr  */
+#line 981 "mycc.y"
+                        { emit(ishr); }
+#line 2405 "mycc.c"
+    break;
+
+  case 65: /* expr: expr '+' expr  */
+#line 982 "mycc.y"
+                        { emit(iadd); }
+#line 2411 "mycc.c"
+    break;
+
+  case 66: /* expr: expr '-' expr  */
+#line 983 "mycc.y"
+                        { emit(isub); }
+#line 2417 "mycc.c"
+    break;
+
+  case 67: /* expr: expr '*' expr  */
+#line 984 "mycc.y"
+                        { emit(imul); }
+#line 2423 "mycc.c"
+    break;
+
+  case 68: /* expr: expr '/' expr  */
+#line 985 "mycc.y"
+                        { emit(idiv); }
+#line 2429 "mycc.c"
+    break;
+
+  case 69: /* expr: expr '%' expr  */
+#line 986 "mycc.y"
+                        { emit(irem); }
+#line 2435 "mycc.c"
+    break;
+
+  case 70: /* expr: '!' expr  */
+#line 989 "mycc.y"
+                        { emit3(ifeq, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
+#line 2441 "mycc.c"
+    break;
+
+  case 71: /* $@3: %empty  */
+#line 990 "mycc.y"
+                        { /* TODO: TO BE COMPLETED */ error("~ operator not implemented"); }
+#line 2447 "mycc.c"
+    break;
+
+  case 72: /* expr: '~' expr $@3  */
+#line 990 "mycc.y"
+                                                                                                 { /* emit(); */ }
+#line 2453 "mycc.c"
+    break;
+
+  case 73: /* expr: '+' expr  */
+#line 991 "mycc.y"
+                                                                       { /* do nothing */ }
+#line 2459 "mycc.c"
+    break;
+
+  case 74: /* expr: '-' expr  */
+#line 992 "mycc.y"
+                                                                       { emit(ineg); }
+#line 2465 "mycc.c"
+    break;
+
+  case 75: /* expr: '(' expr ')'  */
+#line 993 "mycc.y"
+                       {}
+#line 2471 "mycc.c"
+    break;
+
+  case 76: /* expr: '$' INT8  */
+#line 994 "mycc.y"
                         { // check that we are in main()
 			  if (is_in_main)
 			  {	emit(aload_1);
@@ -2442,35 +2481,35 @@ yyreduce:
 			  else
 			  	error("invalid use of $# in function");
 			}
-#line 2446 "mycc.c"
+#line 2485 "mycc.c"
     break;
 
-  case 74: /* expr: PP ID  */
-#line 975 "mycc.y"
+  case 77: /* expr: PP ID  */
+#line 1003 "mycc.y"
                 { emit32(iinc, (yyvsp[0].sym)->localvar, 1); emit2(iload, (yyvsp[0].sym)->localvar); }
-#line 2452 "mycc.c"
+#line 2491 "mycc.c"
     break;
 
-  case 75: /* expr: NN ID  */
-#line 976 "mycc.y"
+  case 78: /* expr: NN ID  */
+#line 1004 "mycc.y"
                 { emit32(iinc, (yyvsp[0].sym)->localvar, -1); emit2(iload, (yyvsp[0].sym)->localvar); }
-#line 2458 "mycc.c"
+#line 2497 "mycc.c"
     break;
 
-  case 76: /* expr: ID PP  */
-#line 977 "mycc.y"
+  case 79: /* expr: ID PP  */
+#line 1005 "mycc.y"
                 { emit2(iload, (yyvsp[-1].sym)->localvar); emit32(iinc, (yyvsp[-1].sym)->localvar, 1); }
-#line 2464 "mycc.c"
+#line 2503 "mycc.c"
     break;
 
-  case 77: /* expr: ID NN  */
-#line 978 "mycc.y"
+  case 80: /* expr: ID NN  */
+#line 1006 "mycc.y"
                 { emit2(iload, (yyvsp[-1].sym)->localvar); emit32(iinc, (yyvsp[-1].sym)->localvar, -1); }
-#line 2470 "mycc.c"
+#line 2509 "mycc.c"
     break;
 
-  case 78: /* expr: ID  */
-#line 980 "mycc.y"
+  case 81: /* expr: ID  */
+#line 1008 "mycc.y"
         {
 		int place = getplace(top_tblptr, (yyvsp[0].sym));
 
@@ -2481,93 +2520,81 @@ yyreduce:
 		// Local variable
 		else {
 
-			if (isint((yyvsp[0].sym)))
+			if (isint(gettype(top_tblptr, (yyvsp[0].sym))))
 				emit2(iload, place);
-			else if (isfloat((yyvsp[0].sym)))
+			else if (isfloat(gettype(top_tblptr, (yyvsp[0].sym))))
 				emit2(fload, place);
 		}
 	}
-#line 2491 "mycc.c"
+#line 2530 "mycc.c"
     break;
 
-  case 79: /* expr: INT8  */
-#line 996 "mycc.y"
+  case 82: /* expr: INT8  */
+#line 1024 "mycc.y"
                         { emit2(bipush, (yyvsp[0].num)); }
-#line 2497 "mycc.c"
+#line 2536 "mycc.c"
     break;
 
-  case 80: /* expr: INT16  */
-#line 997 "mycc.y"
+  case 83: /* expr: INT16  */
+#line 1025 "mycc.y"
                         { emit3(sipush, (yyvsp[0].num)); }
-#line 2503 "mycc.c"
+#line 2542 "mycc.c"
     break;
 
-  case 81: /* expr: INT32  */
-#line 998 "mycc.y"
+  case 84: /* expr: INT32  */
+#line 1026 "mycc.y"
                         { emit2(ldc, constant_pool_add_Integer(&cf, (yyvsp[0].num))); }
-#line 2509 "mycc.c"
+#line 2548 "mycc.c"
     break;
 
-  case 82: /* expr: FLT  */
-#line 999 "mycc.y"
+  case 85: /* expr: FLT  */
+#line 1027 "mycc.y"
                         { emit2(ldc, constant_pool_add_Float(&cf, (yyvsp[0].flt))); }
-#line 2515 "mycc.c"
+#line 2554 "mycc.c"
     break;
 
-  case 83: /* expr: STR  */
-#line 1000 "mycc.y"
+  case 86: /* expr: STR  */
+#line 1028 "mycc.y"
                         { emit2(ldc, constant_pool_add_String(&cf, 
 				constant_pool_add_Utf8(&cf, (yyvsp[0].str)))); }
-#line 2522 "mycc.c"
+#line 2561 "mycc.c"
     break;
 
-  case 84: /* expr: ID '(' exprs ')'  */
-#line 1003 "mycc.y"
+  case 87: /* expr: ID '(' exprs ')'  */
+#line 1031 "mycc.y"
                         { // Emits code to implement function call
 			   emit3(invokestatic, constant_pool_add_Methodref(
 				&cf, cf.name, (yyvsp[-3].sym)->lexptr,
 				 gettype(top_tblptr, (yyvsp[-3].sym))));
 			   (yyval.exp).type = mkret(gettype(top_tblptr, (yyvsp[-3].sym)));
 			}
-#line 2533 "mycc.c"
+#line 2572 "mycc.c"
     break;
 
-  case 85: /* K: %empty  */
-#line 1011 "mycc.y"
-                        { (yyval.loc) = pc; emit3(ifne, 0); }
-#line 2539 "mycc.c"
-    break;
-
-  case 86: /* L: %empty  */
-#line 1014 "mycc.y"
+  case 88: /* L: %empty  */
+#line 1042 "mycc.y"
                         { (yyval.loc) = pc; }
-#line 2545 "mycc.c"
+#line 2578 "mycc.c"
     break;
 
-  case 87: /* M: %empty  */
-#line 1017 "mycc.y"
+  case 89: /* M: %empty  */
+#line 1045 "mycc.y"
                         { (yyval.loc) = pc;	/* location of inst. to backpatch */
 			  emit3(ifeq, 0);
 			}
-#line 2553 "mycc.c"
+#line 2586 "mycc.c"
     break;
 
-  case 88: /* N: %empty  */
-#line 1022 "mycc.y"
+  case 90: /* N: %empty  */
+#line 1050 "mycc.y"
                         { (yyval.loc) = pc;	/* location of inst. to backpatch */
 			  emit3(goto_, 0);
 			}
-#line 2561 "mycc.c"
-    break;
-
-  case 89: /* P: %empty  */
-#line 1027 "mycc.y"
-                        { emit(pop); }
-#line 2567 "mycc.c"
+#line 2594 "mycc.c"
     break;
 
 
-#line 2571 "mycc.c"
+#line 2598 "mycc.c"
 
       default: break;
     }
@@ -2760,7 +2787,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 1030 "mycc.y"
+#line 1058 "mycc.y"
 
 
 int main(int argc, char **argv)

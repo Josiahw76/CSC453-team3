@@ -67,6 +67,8 @@ static Type decircuit(Expr *expr) {
     return rc;
 }
 
+static Type return_type;
+
 %}
 
 /* declare YYSTYPE attribute types of tokens and nonterminals */
@@ -121,6 +123,8 @@ static Type decircuit(Expr *expr) {
 
 %type <exp> expr
 
+%type <sym> ftype
+
 %%
 
 prog	: Mprog exts	{ addwidth(top_tblptr, top_offset);
@@ -140,55 +144,54 @@ exts	: exts func
 	;
 
 func	: MAIN '(' ')' Mmain block
-			{ // need a temporary table pointer
-			  Table *table;
-			  // the type of main is a JVM type descriptor
-			  Type type = mkfun("[Ljava/lang/String;", "V");
-			  // emit the epilogue part of main()
-			  emit3(getstatic, constant_pool_add_Fieldref(&cf, "java/lang/System", "out", "Ljava/io/PrintStream;"));
-			  emit(iload_2);
-			  emit3(invokevirtual, constant_pool_add_Methodref(&cf, "java/io/PrintStream", "println", "(I)V"));
-			  emit(return_);
-			  // method has public access and is static
-			  cf.methods[cf.method_count].access = (enum access_flags)(ACC_PUBLIC | ACC_STATIC);
-			  // method name is "main"
-			  cf.methods[cf.method_count].name = "main";
-			  // method descriptor of "void main(String[] arg)"
-			  cf.methods[cf.method_count].descriptor = type;
-			  // local variables
-			  cf.methods[cf.method_count].max_locals = top_offset;
-			  // max operand stack size of this method
-			  cf.methods[cf.method_count].max_stack = 100;
-			  // length of bytecode is in the emitter's pc variable
-			  cf.methods[cf.method_count].code_length = pc;
-			  // must copy code to make it persistent
-			  cf.methods[cf.method_count].code = copy_code();
-			  if (!cf.methods[cf.method_count].code)
-				error("Out of memory");
-			  // advance to next method to store in method array
-			  cf.method_count++;
-			  if (cf.method_count > MAXFUN)
-			  	error("Max number of functions exceeded");
-			  // add width information to table
-			  addwidth(top_tblptr, top_offset);
-			  // need this table of locals for enterproc
-			  table = top_tblptr;
-			  // exit the local scope by popping
-			  pop_tblptr;
-			  pop_offset;
-			  // enter the function in the global table
-			  enterproc(top_tblptr, $1, type, table);
-			}
-	| type ID '(' Margs args ')' block
-			{ /* TASK 3: TO BE COMPLETED */
+			{ 
+	// need a temporary table pointer
+	Table *table;
+	// the type of main is a JVM type descriptor
+	Type type = mkfun("[Ljava/lang/String;", "V");
+	// emit the epilogue part of main()
+	emit3(getstatic, constant_pool_add_Fieldref(&cf, "java/lang/System", "out", "Lja	va/io/PrintStream;"));
+	emit(iload_2);
+	emit3(invokevirtual, constant_pool_add_Methodref(&cf, "java/io/PrintStream", "pr	intln", "(I)V"));
+	emit(return_);
+	// method has public access and is static
+	cf.methods[cf.method_count].access = ACC_PUBLIC | ACC_STATIC;
+	// method name is "main"
+	cf.methods[cf.method_count].name = "main";
+	// method descriptor of "void main(String[] arg)"
+	cf.methods[cf.method_count].descriptor = type;
+	// local variables
+	cf.methods[cf.method_count].max_locals = top_offset;
+	// max operand stack size of this method
+	cf.methods[cf.method_count].max_stack = 100;
+	// length of bytecode is in the emitter’s pc variable
+	cf.methods[cf.method_count].code_length = pc;
+	// must copy code to make it persistent
+	cf.methods[cf.method_count].code = copy_code();
+	if (!cf.methods[cf.method_count].code)
+	error("Out of memory");
+	// advance to next method to store in method array
+	cf.method_count++;
+	if (cf.method_count > MAXFUN)
+	error("Max number of functions exceeded");
+	// add width information to table
+	addwidth(top_tblptr, top_offset);
+	// need this table of locals for enterproc
+	table = top_tblptr;
+	// exit the local scope by popping
+	pop_tblptr;
+	pop_offset;
+	// enter the function in the global table
+	enterproc(top_tblptr, $1, type, table);			
+	}
 
-			// in args: "args | type ID {$$ = $1}"
-			// $5 directly passes in the type
-			mkfun($5, $1);		
+	| ftype Margs args ')' block
+	{
+	Type type = mkfun($3, return_type);		
 
-		cf.methods[cf.method_count].access = ACC_PUBLIC | ACC_STATIC;
-		cf.methods[cf.method_count].name = $2;
-		cf.methods[cf.method_count].descriptor = $1;
+	cf.methods[cf.method_count].access = ACC_PUBLIC | ACC_STATIC;
+	cf.methods[cf.method_count].name = $1->lexptr;
+	cf.methods[cf.method_count].descriptor = return_type;
 	cf.methods[cf.method_count].code_length = pc; // the code size
 	cf.methods[cf.method_count].code = copy_code();
 	if (!cf.methods[cf.method_count].code)
@@ -199,59 +202,64 @@ func	: MAIN '(' ')' Mmain block
 	if (cf.method_count > MAXFUN)
 		error("Max number of functions exceeded");
 
-			// save width information
-			addwidth(top_tblptr, top_offset);
+		// save width information
+		addwidth(top_tblptr, top_offset);
 
-			// save table for enterproc
-			Table *table = top_tblptr;
+		// save table for enterproc
+		Table *table = top_tblptr;
 
-			// exit local scope by popping
-			pop_tblptr;
-			pop_offset;
+		// exit local scope by popping
+		pop_tblptr;
+		pop_offset;
 
-			// enter procedure in global table
-			enterproc(top_tblptr, $1, $1, table);
-			
+		// enter procedure in global table
+		enterproc(top_tblptr, $1, return_type, table);
+	}
 
-			}
 	;
 
-Mmain	:		{ int label1, label2;
-			  Table *table;
-			  // create new table for local scope of main()
-			  table = mktable(top_tblptr);
-			  // push it to create new scope
-			  push_tblptr(table);
-			  // for main(), we must start with offset 3 in the local variables of the frame
-			  push_offset(3);
-			  // init code block to store stmts
-			  init_code();
-			  // emit the prologue part of main()
-			  emit(aload_0);
-			  emit(arraylength);
-			  emit2(newarray, T_INT);
-			  emit(astore_1);
-			  emit(iconst_0);
-			  emit(istore_2);
-			  label1 = pc;
-			  emit(iload_2);
-			  emit(aload_0);
-			  emit(arraylength);
-			  label2 = pc;
-			  emit3(if_icmpge, PAD);
-			  emit(aload_1);
-			  emit(iload_2);
-			  emit(aload_0);
-			  emit(iload_2);
-			  emit(aaload);
-			  emit3(invokestatic, constant_pool_add_Methodref(&cf, "java/lang/Integer", "parseInt", "(Ljava/lang/String;)I"));
-			  emit(iastore);
-			  emit32(iinc, 2, 1);
-			  emit3(goto_, label1 - pc);
-			  backpatch(label2, pc - label2);
-			  // global flag to indicate we're in main()
-			  is_in_main = 1;
-			}
+ftype	: type ID '(' 
+      	{
+      	return_type = $1;
+	$$ = $2;
+	}
+
+Mmain	:		{ 
+        int label1, label2;
+	Table *table;
+	// create new table for local scope of main()
+	table = mktable(top_tblptr);
+	// push it to create new scope
+	push_tblptr(table);
+	// for main(), we must start with offset 3 in the local variables of the frame
+	push_offset(3);
+	// init code block to store stmts
+	init_code();
+	// emit the prologue part of main()
+	emit(aload_0);
+	emit(arraylength);
+	emit2(newarray, T_INT);
+	emit(astore_1);
+	emit(iconst_0);
+	emit(istore_2);
+	label1 = pc;
+	emit(iload_2);
+	emit(aload_0);
+	emit(arraylength);
+	label2 = pc;
+	emit3(if_icmpge, PAD);
+	emit(aload_1);
+	emit(iload_2);
+	emit(aload_0);
+	emit(iload_2);
+	emit(aaload);
+	emit3(invokestatic, constant_pool_add_Methodref(&cf, "java/lang/Integer", "parseInt", "(Ljava/lang/String;)I"));
+	emit(iastore);
+	emit32(iinc, 2, 1);
+	emit3(goto_, label1 - pc);
+	backpatch(label2, pc - label2);
+	// global flag to indicate we’re in main()
+	is_in_main = 1;			}
 	;
 
 Margs	:		{ /* TASK 3: TO BE COMPLETED
@@ -357,23 +365,42 @@ stmts   : stmts stmt
 
 /* TASK 1: TO BE COMPLETED: */
 stmt    : ';'
-        | expr ';'      { emit(pop); }
+        | expr ';'      { emit(pop); /* do not leave a value on the stack */ }
         | IF '(' expr ')' M stmt
-                        { error("if-then not implemented"); }
-        | IF '(' expr ')' M stmt ELSE N stmt
-                        { error("if-then-else not implemented"); }
+                        { backpatch($5, pc - $5); }
+						/* error("if-then not implemented");  */
+
+        | IF '(' expr ')' M stmt ELSE N L stmt
+                        { backpatch($5, $9 - $5);      
+                          backpatch($8, pc - $8);   }
+						  /* error("if-then-else not implemented"); */
         | WHILE '(' L expr ')' M stmt N
-                        { error("while-loop not implemented"); }
-        | DO L stmt WHILE '(' expr ')' K ';'
-                        { error("do-while-loop not implemented"); }
-        | FOR '(' expr P ';' L expr M N ';' L expr P N ')' L stmt N
-                        { error("for-loop not implemented"); }
-        | RETURN expr ';'
-                        { if (is_in_main)
-			  	emit(istore_2); /* TO BE COMPLETED */
-			  else
-			  	error("return int/float not implemented");
-			}
+                        { backpatch($6, pc - $6);    
+                          backpatch($8, $3 - $8); }
+						  /* error("while-loop not implemented");  */
+        | DO L stmt WHILE '(' expr ')' ';'
+                        { emit3(ifne, $2 - pc);  }
+						/* error("do-while-loop not implemented"); */
+        | FOR '(' expr { emit(pop); } ';' L expr M N ';' L expr { emit(pop); } N ')' L stmt N
+                        { backpatch($8,  pc  - $8);
+                          backpatch($9,  $16 - $9);
+                          backpatch($14, $6  - $14);
+                          backpatch($18, $11 - $18);    }        
+	| RETURN expr ';'
+        { 
+		if (is_in_main) { 
+			emit(istore_2);
+			emit3(goto_, 0); // and backpatch!
+		} else if (isint(return_type) && isint($2.type))
+			emit(ireturn);
+		else if (isfloat(return_type) && isfloat($2.type))
+			emit(freturn);
+		else if (isstr(return_type) && isstr($2.type))
+			emit(areturn);
+		else {
+			error("Type error: RETURN expr ';'");
+		}			
+	}
 	| BREAK ';'	{ /* BREAK is optional to implement (see Pr3) */
 			  error("break not implemented");
 			}
@@ -389,6 +416,7 @@ exprs	: exprs ',' expr
 expr    : ID   '=' expr {
 	// Taken from the assignment part 5
        	int place = getplace(top_tblptr, $1);
+	emit(dup);
 	if (isint(gettype(top_tblptr, $1))) { 
 		if (isfloat($3.type))
 			emit(f2i);
@@ -411,7 +439,7 @@ expr    : ID   '=' expr {
 			emit2(astore, place);
 	}
 		else
-			error("Type error");
+			error("Type error: ID = expr");
 	$$.type = $3.type;
 	}
 
@@ -520,7 +548,7 @@ expr    : ID   '=' expr {
 	// If ID is a string, reject it
 	}
 	else
-		error("Type error");
+		error("Type error: ID += expr");
 	$$.type = $3.type;
 
 }
@@ -1025,9 +1053,9 @@ expr    : ID   '=' expr {
 		// Local variable
 		else {
 
-			if (isint($1))
+			if (isint(gettype(top_tblptr, $1)))
 				emit2(iload, place);
-			else if (isfloat($1))
+			else if (isfloat(gettype(top_tblptr, $1)))
 				emit2(fload, place);
 		}
 	}
