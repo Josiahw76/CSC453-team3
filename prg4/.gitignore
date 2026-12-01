@@ -1,0 +1,3 @@
+*.dSYM
+mycc
+lex.cc.*
