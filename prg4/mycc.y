@@ -28,6 +28,44 @@ static int offsp = -1;
 
 /* flag to indicate we are compiling main's body (to differentiate 'return') */
 static int is_in_main = 0;
+//* Convert integer to short-circuit, no change when already short circuit */
+static Expr circuit(Expr *expr) {
+    Expr result;
+
+    if (!expr->type) {
+	result = *expr;
+    } else if (isint(expr->type)) {
+	result.falselist = makelist(pc);
+	emit3(ifeq, 0);
+	result.truelist = makelist(pc);
+	emit3(goto_, 0);
+    } else {
+	error("Type error");
+    }
+
+    // result.type = expr->type;
+	result.type = NULL;
+    return result;
+}
+
+
+/* Convert short-circuit logic to push of int 0 or 1 by backpatching */
+static Type decircuit(Expr *expr) {
+    Type rc;
+    if (expr->type) {
+	rc = expr->type;
+    } else {
+	backpatchlist(expr->falselist, pc);
+	emit(iconst_0);
+	emit3(goto_, 4);
+	backpatchlist(expr->truelist, pc);
+	emit(iconst_1);
+
+	rc = mkint();
+    }
+
+    return rc;
+}
 
 static Type return_type;
 
