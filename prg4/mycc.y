@@ -124,7 +124,7 @@ Backpatchlist *return_list;
 
 %type <exp> expr cond Mor Man 
 
-%type <sym> ftype
+%type <sym> ftype head
 
 
 %%
@@ -192,9 +192,12 @@ func	: MAIN '(' ')' Mmain block
 	}
 
 	// User-defined function
-	| ftype Margs args ')' block
+	// | ftype Margs args ')' block
+	| head block
 	{
-	Type type = mkfun($3, return_type);		
+	// Type type = mkfun($3, return_type);	
+	// look up existing type head
+	Type type = gettype(tblptr[0],$1);	
 
 	cf.methods[cf.method_count].access = ACC_PUBLIC | ACC_STATIC;
 	cf.methods[cf.method_count].name = $1->lexptr;
@@ -224,6 +227,15 @@ func	: MAIN '(' ')' Mmain block
 	}
 
 	;
+
+head	:ftype Margs args ')'
+	{
+		// add the function to the global table
+		enterproc(tblptr[0],$1, mkfun($3, return_type),NULL);
+		$$ = $1; // pass the function name up to the function rule
+	}
+	;
+
 	// Assign return_type and pass ID back through ftype
 ftype	: type ID '(' 
       	{
@@ -405,6 +417,8 @@ stmt    : ';'
 		// Attempt to decircuit expr if it's a branch
 		$2.type = decircuit(&$2);
 		if (is_in_main) { 
+			// we need to make sure mains result is an int
+			if(isfloat($2.type))emit(f2i);
 			emit(istore_2);
 			return_list = mergelist(return_list, makelist(pc));
 			emit3(goto_, 0); // and backpatch!
@@ -1045,10 +1059,17 @@ expr    : ID   '=' expr {
 	// Indicate that the left-hand side is in branch, or circuit form
 	$$.type = NULL;
 	}
-
-        | Man expr 
+		// second half of short circuit
+		// This finishes the right operand
+        | Man expr %prec AN
 	{
+		// turn the right side into jumps
+		Expr right = circuit(&$2); 
+
+		$$.truelist = right.truelist;
+		$$.falselist = mergelist($1.falselist, right.falselist);
 	
+		$$.type = NULL;
 	}
 
 
@@ -1111,7 +1132,7 @@ expr    : ID   '=' expr {
 			emit(f2i);
 			
 		// Perform int addition
-		emit(swap);
+		// emit(swap);
 		emit(isub);
 
 	// If ID is a float
@@ -1121,7 +1142,7 @@ expr    : ID   '=' expr {
 		if (isint($3.type))
 			emit(i2f);
 
-		emit(swap);
+		// emit(swap);
 		emit(fsub);
 
 
@@ -1173,7 +1194,7 @@ expr    : ID   '=' expr {
 			emit(f2i);
 			
 		// Perform int addition
-		emit(swap);
+		// emit(swap);
 		emit(idiv);
 
 	// If ID is a float
@@ -1183,7 +1204,7 @@ expr    : ID   '=' expr {
 		if (isint($3.type))
 			emit(i2f);
 
-		emit(swap);
+		// emit(swap);
 		emit(fdiv);
 
 
@@ -1204,7 +1225,7 @@ expr    : ID   '=' expr {
 			emit(f2i);
 			
 		// Perform int addition
-		emit(swap);
+		// emit(swap);
 		emit(irem);
 
 	// If ID is a float
@@ -1214,7 +1235,7 @@ expr    : ID   '=' expr {
 		if (isint($3.type))
 			emit(i2f);
 
-		emit(swap);
+		// emit(swap);
 		emit(frem);
 
 
@@ -1227,8 +1248,10 @@ expr    : ID   '=' expr {
 
 	/* If true, emit false. If false, emit true. ifeq flows forward if value is 1, jumps if 0. */
         | '!' expr      { emit3(ifeq, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
-        | '~' expr      { /* TODO: TO BE COMPLETED */ error("~ operator not implemented"); }	 { /* emit(); */ }
-        | '+' expr %prec '!' /* '+' at same precedence level as '!' */ { /* do nothing */ }
+        // | '~' expr      { /* TODO: TO BE COMPLETED */ error("~ operator not implemented"); }	 { /* emit(); */ }
+        | '~' expr      { emit(iconst_m1); emit(ixor); $$.type = mkint(); }
+
+		| '+' expr %prec '!' /* '+' at same precedence level as '!' */ { /* do nothing */ }
         | '-' expr %prec '!' /* '-' at same precedence level as '!' */ { emit(ineg); }
         | '(' expr ')' {}
         | '$' INT8      { // check that we are in main()
