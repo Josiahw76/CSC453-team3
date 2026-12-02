@@ -122,9 +122,10 @@ Backpatchlist *return_list;
 
 %type <num> ptr
 
-%type <exp> expr
+%type <exp> expr Mor Man
 
 %type <sym> ftype
+
 
 %%
 
@@ -424,6 +425,11 @@ exprs	: exprs ',' expr
 	;
 
 /************************** COMPOUND ASSIGNMENT *******************************/
+
+	/*	I wrote the template and adapted these	 	*/
+	/*	before I realized it was in the breadcrumb...	*/
+	/*	:(				      -Josiah	*/
+
 expr    : ID   '=' expr {
 	// Taken from the assignment part 5
        	int place = getplace(top_tblptr, $1);
@@ -1007,9 +1013,26 @@ expr    : ID   '=' expr {
 }
 
 
-	/* evaluates both terms for now. Short-circuit to be implemented soon */
-        | expr OR  expr { emit(ior); emit3(ifne, 7); emit(iconst_0); emit3(goto_, 4); emit(iconst_1); }
-        | expr AN  expr { emit3(ifeq, 10); emit3(ifeq, 11); emit(iconst_1); emit3(goto_, 6); emit(pop); emit(iconst_0); }
+	/* Short-circuit OR evaluation */
+	| Mor expr %prec OR
+     	{
+	// Branch right-hand side
+	Expr right = circuit(&$2);
+
+	// Backpatch true jumps
+   	$$.truelist = mergelist($1.truelist, right.truelist);
+
+	// Left operand is false, set falselist to right operand's falselist
+	$$.falselist = right.falselist;
+
+	// Indicate that the left-hand side is in branch, or circuit form
+	$$.type = NULL;
+	}
+
+        | Man expr 
+	{
+	
+	}
 
 
 	/* bitwise operations */
@@ -1295,6 +1318,26 @@ N       : /* empty */   { $$ = pc;	/* location of inst. to backpatch */
 P       : /* empty */   { emit(pop); }
         ;
 
+	// Second-half of OR expression
+Mor	: expr OR
+    	{
+	// Branch the left operand and return through Mor
+	$$ = circuit(&$1);
+	// Backpatch false to jump to position before second expr
+	backpatchlist($$.falselist, pc);
+	}
+	;
+Man	: expr AN
+    	{
+    	{
+	// Pass left operand forward and circuit
+	$$ = circuit(&$1);
+
+	// If true, flow to next expression
+	backpatchlist($$.truelist, pc);
+	}	
+	}
+	;
 %%
 
 int main(int argc, char **argv)
