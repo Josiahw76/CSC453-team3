@@ -122,7 +122,7 @@ Backpatchlist *return_list;
 
 %type <num> ptr
 
-%type <exp> expr Mor Man
+%type <exp> expr cond Mor Man 
 
 %type <sym> ftype
 
@@ -376,29 +376,34 @@ stmts   : stmts stmt
 
 /* TASK 1: TO BE COMPLETED: */
 stmt    : ';'
-        | expr ';'      { emit(pop); /* do not leave a value on the stack */ }
-        | IF '(' expr ')' M stmt
+        | expr ';'      { 
+	decircuit(&$1);
+	emit(pop); /* do not leave a value on the stack */ 
+	}
+        | IF '(' cond ')' M stmt
                         { backpatch($5, pc - $5); }
 						/* error("if-then not implemented");  */
 
-        | IF '(' expr ')' M stmt ELSE N L stmt
+        | IF '(' cond ')' M stmt ELSE N L stmt
                         { backpatch($5, $9 - $5);      
                           backpatch($8, pc - $8);   }
 						  /* error("if-then-else not implemented"); */
-        | WHILE '(' L expr ')' M stmt N
+        | WHILE '(' L cond ')' M stmt N
                         { backpatch($6, pc - $6);    
                           backpatch($8, $3 - $8); }
 						  /* error("while-loop not implemented");  */
-        | DO L stmt WHILE '(' expr ')' ';'
+        | DO L stmt WHILE '(' cond ')' ';'
                         { emit3(ifne, $2 - pc);  }
 						/* error("do-while-loop not implemented"); */
-        | FOR '(' expr { emit(pop); } ';' L expr M N ';' L expr { emit(pop); } N ')' L stmt N
+        | FOR '(' expr { decircuit(&$3); emit(pop); } ';' L cond M N ';' L expr { decircuit(&$12); emit(pop); } N ')' L stmt N
                         { backpatch($8,  pc  - $8);
                           backpatch($9,  $16 - $9);
                           backpatch($14, $6  - $14);
                           backpatch($18, $11 - $18);    }        
 	| RETURN expr ';'
         { 
+		// Attempt to decircuit expr if it's a branch
+		$2.type = decircuit(&$2);
 		if (is_in_main) { 
 			emit(istore_2);
 			return_list = mergelist(return_list, makelist(pc));
@@ -432,6 +437,9 @@ exprs	: exprs ',' expr
 
 expr    : ID   '=' expr {
 	// Taken from the assignment part 5
+	// All assignment operators attempt a decircuit before evaluation.
+	// This is always safe as only NULL types are modified by decircuit
+	$3.type = decircuit(&$3);
        	int place = getplace(top_tblptr, $1);
 	emit(dup);
 	if (isint(gettype(top_tblptr, $1))) { 
@@ -461,9 +469,8 @@ expr    : ID   '=' expr {
 
 	}
 
-
-
         | ID   PA  expr {
+	$3.type = decircuit(&$3);
 	// Get place of variable
        	int place = getplace(top_tblptr, $1);
 
@@ -520,6 +527,8 @@ expr    : ID   '=' expr {
 	}
 
         | ID   TA  expr {
+
+	$3.type = decircuit(&$3);
 	// Get place of variable
        	int place = getplace(top_tblptr, $1);
 
@@ -569,8 +578,9 @@ expr    : ID   '=' expr {
 		error("Type error: ID += expr");
 	$$.type = $3.type;
 
-}
+	}
         | ID   AA  expr {
+	$3.type = decircuit(&$3);
 	// Get place of variable
        	int place = getplace(top_tblptr, $1);
 
@@ -626,6 +636,7 @@ expr    : ID   '=' expr {
 
 }
         | ID   XA  expr {
+	$3.type = decircuit(&$3);
 	// Get place of variable
        	int place = getplace(top_tblptr, $1);
 
@@ -680,6 +691,7 @@ expr    : ID   '=' expr {
 	$$.type = $3.type;
 }
         | ID   OA  expr {
+	$3.type = decircuit(&$3);
 	// Get place of variable
        	int place = getplace(top_tblptr, $1);
 
@@ -737,6 +749,7 @@ expr    : ID   '=' expr {
 
 	/* swap-required rules */
         | ID   LA  expr {
+	$3.type = decircuit(&$3);
 	// Get place of variable
        	int place = getplace(top_tblptr, $1);
 
@@ -792,6 +805,7 @@ expr    : ID   '=' expr {
 
 }
         | ID   RA  expr {
+	$3.type = decircuit(&$3);
 	// Get place of variable
        	int place = getplace(top_tblptr, $1);
 
@@ -847,6 +861,7 @@ expr    : ID   '=' expr {
 
 }
         | ID   DA  expr {
+	$3.type = decircuit(&$3);
 	// Get place of variable
        	int place = getplace(top_tblptr, $1);
 
@@ -902,6 +917,7 @@ expr    : ID   '=' expr {
 
 }
         | ID   MA  expr {
+	$3.type = decircuit(&$3);
 	// Get place of variable
        	int place = getplace(top_tblptr, $1);
 
@@ -957,6 +973,7 @@ expr    : ID   '=' expr {
 
 }
         | ID   NA  expr {
+	$3.type = decircuit(&$3);
 	// Get place of variable
        	int place = getplace(top_tblptr, $1);
 
@@ -1203,7 +1220,7 @@ expr    : ID   '=' expr {
 
 	// If ID is a string, reject it
 	} else {
-		error("Type error: expr '+' expr");
+		error("Type error");
 	$$.type = $1.type;
 	}
 	}
@@ -1215,14 +1232,15 @@ expr    : ID   '=' expr {
         | '-' expr %prec '!' /* '-' at same precedence level as '!' */ { emit(ineg); }
         | '(' expr ')' {}
         | '$' INT8      { // check that we are in main()
-			  if (is_in_main)
-			  {	emit(aload_1);
-			  	emit2(bipush, $2);
-			  	emit(iaload);
-			  }
-			  else
-			  	error("invalid use of $# in function");
-			}
+		if (is_in_main) {
+			emit(aload_1);
+			emit2(bipush, $2);
+			emit(iaload);
+		} else
+			error("invalid use of $# in function");
+
+		$$.type = mkint();	
+		}
 	| PP ID {
    	 int place = getplace(top_tblptr, $2);
   	  emit32(iinc, place, 1);
@@ -1329,13 +1347,18 @@ Mor	: expr OR
 	;
 Man	: expr AN
     	{
-    	{
 	// Pass left operand forward and circuit
 	$$ = circuit(&$1);
 
 	// If true, flow to next expression
-	backpatchlist($$.truelist, pc);
-	}	
+	backpatchlist($$.truelist, pc);	
+	}
+	;
+	// Non-terminal for code where conditional expr is expected
+cond	: expr
+     	{
+	$$ = $1;
+	$$.type = decircuit(&$$);
 	}
 	;
 %%
